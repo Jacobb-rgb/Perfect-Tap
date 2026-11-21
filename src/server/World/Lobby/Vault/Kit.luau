@@ -2,11 +2,12 @@
 	Local helpers of the Vault package (the Blaster Vault shop, its giant
 	statues and jungle trees): the vault palette, part makers with the lobby's
 	collision presets, and the small set pieces it repeats (glass crystals,
-	crests, banners, light blasters, cases).
+	crests, banners, the game's round blasters, cases).
 
 	The look follows the owner-approved preview (tools/lune/lib/blaster_shop.luau,
 	"Forge Vault") but is built for the game's budget: fewer, bigger stones,
-	hand-built blasters and cases instead of the Kenney part rebuilds.
+	hand-built cases instead of the Kenney part rebuilds; the blasters on and in
+	it are the game's own round ones (owner 2026-11-21, no more long rifles).
 
 	Frames: "base" CFrames are bottom centers; a blaster's frame has its
 	barrel along -Z and +Y up. Pure builders: Instance creation only.
@@ -19,6 +20,8 @@ local BlasterData = require(Shared.Config.BlasterData)
 local BlasterBuilder = require(Shared.Builders.BlasterBuilder)
 local CaseBuilder = require(Shared.Builders.CaseBuilder)
 local Geo = require(Shared.Builders.Geo)
+local KenneyBlaster = require(Shared.Builders.KenneyBlaster)
+local MinigunBlaster = require(Shared.Builders.MinigunBlaster)
 local LobbyLayout = require(Shared.Config.LobbyLayout)
 local Rng = require(Shared.Util.Rng)
 local Style = require(script.Parent.Parent.Style)
@@ -311,20 +314,6 @@ function Kit.gemCluster(
 	end
 end
 
--- A small neon shard (a column with a pyramid-ish tip, 2 parts).
-function Kit.shard(parent: Instance, base: Vector3, up: Vector3, s: number, length: number, color: Color3)
-	local hint = if math.abs(up.X) > 0.9 then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
-	local right = (hint - up * hint:Dot(up)).Unit
-	local cf = CFrame.fromMatrix(base, right, up) * CFrame.Angles(0, math.pi / 4, 0)
-	Kit.glow(parent, cf * CFrame.new(0, length * 0.35, 0), Vector3.new(s, length * 0.7, s), color)
-	Kit.glow(
-		parent,
-		cf * CFrame.new(0, length * 0.82, 0) * CFrame.Angles(math.pi / 4, 0, math.pi / 4),
-		Vector3.new(s * 0.7, s * 0.7, s * 0.7),
-		color
-	)
-end
-
 ---------------------------------------------------------------- crest and banner
 
 -- The vault's gold crest on a surface facing +Z (cf = its center, s = its size). `full`: 11 parts, else 5.
@@ -384,73 +373,69 @@ end
 
 ---------------------------------------------------------------- blasters and cases
 
-export type BlasterColors = { Body: Color3, Dark: Color3, Glow: Color3, Metal: Color3 }
+-- Where a decoration blaster's cf sits: on top of its grip (the hand), the middle of its box, or the
+-- middle of its box's underside (lying on something).
+export type Anchor = "Hand" | "Middle" | "Bottom"
 
--- A lava blaster (the Magmacore look) and a galaxy one (Heartstone), for decoration.
-Kit.LavaBlaster = { Body = rgb(30, 26, 27), Dark = rgb(28, 29, 34), Glow = rgb(255, 150, 50), Metal = rgb(70, 74, 84) } :: BlasterColors
-Kit.GalaxyBlaster = { Body = rgb(92, 14, 52), Dark = rgb(28, 29, 34), Glow = rgb(255, 120, 160), Metal = rgb(70, 74, 84) } :: BlasterColors
-Kit.StoneBlaster =
-	{ Body = rgb(104, 104, 110), Dark = rgb(80, 80, 86), Glow = rgb(104, 104, 110), Metal = rgb(92, 92, 98) } :: BlasterColors
+-- A decoration blaster leaves out the details too small to see there (the flange's rim dots and the
+-- drum's lights, ~0.1 of a gun's 5.6 studs): 10 parts fewer each (phones' streaming budget)
+Kit.MinigunSkip = { Dot = true, Light = true } :: { [string]: boolean }
 
 --[[
-	A light decorative blaster after the Kenney Blaster Kit's long rifle
-	(blaster-e) in the Ore Glow style: a matte body with glowing seams, a
-	scope with a glowing lens, a muzzle brake, a crystal on top. cf = its
-	center (barrel along -Z, +Y up), length = its total length. ~22 parts.
-	Returns the right hand's grip point (world).
+	One of the game's own round blasters (Builders/MinigunBlaster: the gun every player
+	holds) as decoration, in place of the Kenney long rifles the Vault had (owner
+	2026-11-21: "ať drží blastery a ne pistole", the statues and the hologram over the
+	Vault): level `level` in its Vault ore's colours, `length` studs long as the gun is
+	(MinigunBlaster.Length; its crystals and back reach ~7 % further). cf = its anchor
+	(Hand by default), the barrel along -Z, +Y up. Small parts: no collision, no shadow;
+	46-81 of them by level (Kit.MinigunSkip left out). Returns its model.
 ]]
-function Kit.blaster(parent: Instance, cf: CFrame, length: number, colors: BlasterColors, crystal: boolean?): Vector3
-	local L = length
-	local glowIsBody = colors.Glow == colors.Body
-	local function b(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: Color3, material: Enum.Material?)
-		return Kit.bit(parent, cf * CFrame.new(x * L, y * L, z * L), Vector3.new(sx * L, sy * L, sz * L), color, material)
-	end
-	local function glow(x: number, y: number, z: number, sx: number, sy: number, sz: number)
-		if glowIsBody then
-			return b(x, y, z, sx, sy, sz, colors.Dark)
+function Kit.minigun(parent: Instance, cf: CFrame, length: number, level: number, anchor: Anchor?): Model
+	local oreId = BlasterData.vaultOre(level)
+	local look = BlasterBuilder.look(level, oreId)
+	local ore = if look.Rusty then "" else oreId
+	local parts: { BasePart } = {}
+	BlasterBuilder.parts(
+		level,
+		ore,
+		KenneyBlaster.skin(level, ore, look),
+		function(name: string, at: CFrame, size: Vector3, color: Color3, material: Enum.Material?, className: string?): BasePart
+			local p = Geo.make(
+				className or "Part",
+				Style.tiny({ Name = name, CFrame = at, Size = size, Color = color, Material = material or Kit.SMOOTH })
+			)
+			if not Kit.MinigunSkip[name] then -- (a skipped one is never parented)
+				table.insert(parts, p)
+			end
+			return p
 		end
-		return Kit.glow(parent, cf * CFrame.new(x * L, y * L, z * L), Vector3.new(sx * L, sy * L, sz * L), colors.Glow)
-	end
-	local ALONG_Z = CFrame.Angles(0, math.pi / 2, 0)
-	-- receiver, top shroud, handguard, lower
-	b(0, 0, 0.02, 0.075, 0.11, 0.36, colors.Body)
-	b(0, 0.068, -0.02, 0.064, 0.03, 0.3, colors.Dark)
-	b(0, 0.005, -0.27, 0.068, 0.085, 0.2, colors.Body)
-	b(0, -0.06, 0.04, 0.06, 0.03, 0.26, colors.Dark)
-	glow(0, 0.02, 0.02, 0.078, 0.01, 0.34)
-	glow(0, 0.005, -0.27, 0.071, 0.012, 0.16)
-	-- barrel, muzzle brake with a glowing bore
-	Kit.cyl(parent, cf * CFrame.new(0, 0.01 * L, -0.46 * L) * ALONG_Z, 0.18 * L, 0.03 * L, colors.Metal, Kit.METAL)
-	b(0, 0.01, -0.575, 0.05, 0.06, 0.06, colors.Dark)
-	glow(0, 0.01, -0.607, 0.024, 0.024, 0.01)
-	-- scope on two mounts, a glowing lens
-	Kit.cyl(parent, cf * CFrame.new(0, 0.12 * L, 0.0) * ALONG_Z, 0.22 * L, 0.045 * L, colors.Dark)
-	glow(0, 0.12, -0.112, 0.034, 0.034, 0.008)
-	for _, z in { -0.06, 0.07 } do
-		b(0, 0.095, z, 0.025, 0.03, 0.025, colors.Dark)
-	end
-	-- grip (tilted back), magazine, trigger guard
-	b(0, -0.11, 0.13, 0.05, 0.13, 0.055, colors.Dark)
-	b(0, -0.12, -0.07, 0.045, 0.11, 0.06, colors.Body)
-	b(0, -0.07, 0.06, 0.02, 0.012, 0.08, colors.Dark)
-	-- stock and butt plate, a glowing core on the side
-	b(0, -0.005, 0.32, 0.056, 0.085, 0.22, colors.Body)
-	b(0, -0.01, 0.44, 0.06, 0.11, 0.03, colors.Dark)
-	glow(0, 0.0, 0.3, 0.06, 0.012, 0.16)
-	Kit.cyl(
-		parent,
-		cf * CFrame.new(0, 0.0, 0.1 * L),
-		0.081 * L,
-		0.04 * L,
-		if glowIsBody then colors.Dark else colors.Glow,
-		if glowIsBody then Kit.SMOOTH else Kit.NEON
 	)
-	if crystal and not glowIsBody then
-		local top = (cf * CFrame.new(0, 0.09 * L, -0.15 * L)).Position
-		Kit.shard(parent, top, cf.UpVector, 0.025 * L, 0.09 * L, colors.Glow)
-		Kit.shard(parent, top + cf.LookVector * 0.03 * L, (cf.UpVector - cf.LookVector * 0.6).Unit, 0.02 * L, 0.06 * L, colors.Glow)
+	-- the anchor in the gun's own frame (its parts' boxes, near enough for the turned crystals)
+	local offset = Vector3.zero
+	if anchor == "Middle" or anchor == "Bottom" then
+		local lo = Vector3.new(math.huge, math.huge, math.huge)
+		local hi = -lo
+		for _, p in parts do
+			local c, h = p.CFrame.Position, p.Size / 2
+			lo = Vector3.new(math.min(lo.X, c.X - h.X), math.min(lo.Y, c.Y - h.Y), math.min(lo.Z, c.Z - h.Z))
+			hi = Vector3.new(math.max(hi.X, c.X + h.X), math.max(hi.Y, c.Y + h.Y), math.max(hi.Z, c.Z + h.Z))
+		end
+		offset = (lo + hi) / 2
+		if anchor == "Bottom" then
+			offset = Vector3.new(offset.X, lo.Y, offset.Z)
+		end
 	end
-	return (cf * CFrame.new(0, -0.1 * L, 0.13 * L)).Position
+	local gun = Instance.new("Model")
+	gun.Name = "DecorBlaster"
+	local s = length / MinigunBlaster.Length
+	for _, p in parts do
+		local at = p.CFrame
+		p.Size *= s
+		p.CFrame = cf * CFrame.new((at.Position - offset) * s) * at.Rotation
+		p.Parent = gun
+	end
+	gun.Parent = parent
+	return gun
 end
 
 --[[

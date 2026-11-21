@@ -102,6 +102,39 @@ return function(T, Loader)
 		end
 	end)
 
+	T.test("its blasters are the game's round ones, no long rifles (owner 2026-11-21)", function()
+		local MinigunBlaster = Loader.requirePath("ReplicatedStorage.Shared.Builders.MinigunBlaster")
+		local Kit = Loader.requirePath("ServerScriptService.Server.World.Lobby.Vault.Kit")
+		local guns = 0
+		for _, d in built:GetDescendants() do
+			if d:IsA("Model") and d.Name == "DecorBlaster" then
+				guns += 1
+				local list = parts(d)
+				T.truthy(#list >= 40 and #list <= MinigunBlaster.MaxParts, `a round blaster's parts ({#list})`)
+				for _, p in list do
+					T.falsy(Kit.MinigunSkip[p.Name], "no details too small to see: " .. p.Name)
+				end
+			end
+		end
+		T.eq(guns, 8, "the statues' two, the gable's two, the hologram's, the counter's and the rack's two")
+		for _, name in { "VaultStatueWest", "VaultStatueEast", "VaultHologram" } do
+			local holder = built:FindFirstChild(name, true)
+			T.truthy(holder and holder:FindFirstChild("DecorBlaster"), name .. " holds a round blaster")
+		end
+		-- the hologram turns about its pivot's Y axis: its blaster's middle sits on that axis
+		local holo = built:FindFirstChild("VaultHologram", true)
+		local lo = Vector3.new(math.huge, math.huge, math.huge)
+		local hi = -lo
+		for _, p in parts(holo:FindFirstChild("DecorBlaster")) do
+			local c, h = p.CFrame.Position, p.Size / 2
+			lo = Vector3.new(math.min(lo.X, c.X - h.X), math.min(lo.Y, c.Y - h.Y), math.min(lo.Z, c.Z - h.Z))
+			hi = Vector3.new(math.max(hi.X, c.X + h.X), math.max(hi.Y, c.Y + h.Y), math.max(hi.Z, c.Z + h.Z))
+		end
+		local mid, pivot = (lo + hi) / 2, holo.PrimaryPart.CFrame.Position
+		local off = Vector3.new(mid.X - pivot.X, 0, mid.Z - pivot.Z).Magnitude
+		T.truthy(off < 1.5, `the hologram's blaster turns about its middle ({off} studs off the axis)`)
+	end)
+
 	T.test("the vault package is deterministic", function()
 		local a, b = parts(built), parts(build())
 		T.eq(#a, #b, "same part count")

@@ -211,7 +211,8 @@ function Interior.counter(m: Model, origin: CFrame): BasePart
 	Kit.bit(m, sc * CF(0, 0.5, 0), V3(0.4, 1, 0.4), Color3.fromRGB(30, 31, 38))
 	Kit.bit(m, sc * CF(0, 1.9, 0) * CFrame.Angles(-0.15, 0, 0), V3(3.4, 2.1, 0.3), Color3.fromRGB(30, 31, 38))
 	Kit.glow(m, sc * CF(0, 1.9, 0) * CFrame.Angles(-0.15, 0, 0) * CF(0, 0, 0.16), V3(3.0, 1.75, 0.04), Color3.fromRGB(255, 170, 80))
-	Kit.blaster(m, origin * CF(3, 4.6, 5.3) * CFrame.Angles(0, -1.3, 0), 4.8, Kit.GalaxyBlaster, true)
+	-- one of the game's round blasters lying on the counter (LV 10, owner 2026-11-21: blasters, not rifles)
+	Kit.minigun(m, origin * CF(3, 4.2, 5.3) * CFrame.Angles(0, -1.3, 0), 3.4, 10, "Bottom")
 	ShopkeeperConfig.mark(top, origin * CF(0, 1.25, 1.0) * CFrame.Angles(0, math.pi, 0), "Vault") -- (on a step the counter hides)
 	return top
 end
@@ -377,18 +378,19 @@ local function volcanoPainting(m: Model, f: CFrame)
 	Kit.glow(m, c * CF(-0.5, -0.1, 0.12) * CFrame.Angles(0, 0, -0.5), V3(0.14, 2.2, 0.04), Color3.fromRGB(255, 120, 40))
 end
 
--- A wooden rack with two blasters on brass pegs.
+-- A wooden rack with two of the game's round blasters (LV 9 and LV 10) on brass pegs.
 local function weaponRack(m: Model, f: CFrame)
 	Kit.bit(m, f * CF(0, 0, 0.15), V3(8.6, 5, 0.3), C.WoodDark)
 	for _, sx in { -1, 1 } do
 		Kit.bit(m, f * CF(sx * 4.5, 0, 0.3), V3(0.5, 5.6, 0.6), C.Wood)
 	end
-	for i, colors in { Kit.LavaBlaster, Kit.GalaxyBlaster } do
-		local y = 1.2 - (i - 1) * 2.4
+	for i, level in { 9, 10 } do
+		local y = 1.0 - (i - 1) * 2.4
 		for _, sx in { -1.6, 1.6 } do
 			Kit.bit(m, f * CF(sx, y - 0.65, 0.6), V3(0.25, 0.25, 0.9), C.Brass, Kit.METAL)
 		end
-		Kit.blaster(m, f * CF(0, y, 0.8) * CFrame.Angles(0, -math.pi / 2, 0), 7, colors, i == 2)
+		-- lying on the pegs, its side to the room, clear of the board
+		Kit.minigun(m, f * CF(0, y - 0.525, 1.35) * CFrame.Angles(0, -math.pi / 2, 0), 3.7, level, "Bottom")
 	end
 end
 

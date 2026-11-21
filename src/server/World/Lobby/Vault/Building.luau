@@ -2,10 +2,10 @@
 	The Blaster Vault's outside: the stone podium with its front steps, the
 	stone-brick walls, the front columns with fire bowls and banners, the glass
 	front with the doorway, the rough BLASTER VAULT sign, the facade bays with
-	crystal niches, the pitched slate roof, both gables (crossed blasters and a
-	medallion in front, a rose window at the back), the fire towers, the
-	hologram blaster over the roof, the giant crystals, the lava falls, the
-	rune circle and the searchlights.
+	crystal niches, the pitched slate roof, both gables (two round blasters back
+	to back over a medallion in front, a rose window at the back), the fire
+	towers, the hologram blaster over the roof, the giant crystals, the lava
+	falls, the rune circle and the searchlights.
 
 	Design frame (the vault is built at design size and scaled down by the
 	package): `ground` = the podium's foot center, front = +Z; the floor
@@ -21,6 +21,10 @@ local V3 = Vector3.new
 local CF = CFrame.new
 
 Building.PODIUM_H = 1.6
+-- the round blasters (Kit.minigun; owner 2026-11-21: blasters, not the long rifles), design studs long:
+-- the two back to back on the front gable and the hologram over the roof
+Building.EmblemLength = 6.2
+Building.HologramLength = 22
 
 ---------------------------------------------------------------- stone
 
@@ -581,7 +585,7 @@ function Building.frontGable(m: Model, origin: CFrame)
 			2
 		)
 	end
-	-- the medallion, the crossed blasters, the crystal over them
+	-- the medallion, two blasters back to back over it, the crystal over them
 	local md = origin * CF(0, 31, zf + 0.4)
 	Kit.cyl(m, md * CFrame.Angles(0, math.pi / 2, 0), 0.3, 10, Color3.fromRGB(34, 30, 40), Kit.SLATE)
 	Kit.cyl(m, md * CF(0, 0, -0.1) * CFrame.Angles(0, math.pi / 2, 0), 0.2, 10.7, C.Fire, Kit.NEON)
@@ -595,13 +599,18 @@ function Building.frontGable(m: Model, origin: CFrame)
 			Kit.SLATE
 		)
 	end
-	for _, roll in { 0.55, -0.55 } do
-		Kit.blaster(
+	-- (the game's round blasters, LV 9's lava gold, their backs together and the muzzles out and a
+	-- little up: owner 2026-11-21; two crossed round ones read as a tangle; a box is ~1.07 lengths)
+	for _, sx in { -1, 1 } do
+		Kit.minigun(
 			m,
-			origin * CF(0, 30.6, zG + 2.6) * CFrame.Angles(0, 0, roll) * CFrame.Angles(0, -math.pi / 2, 0),
-			16,
-			Kit.LavaBlaster,
-			true
+			origin
+				* CF(sx * Building.EmblemLength * 0.535, 30.6, zG + 2.6)
+				* CFrame.Angles(0, 0, sx * 0.12)
+				* CFrame.Angles(0, -sx * math.pi / 2, 0),
+			Building.EmblemLength,
+			9,
+			"Middle"
 		)
 	end
 	Kit.gemCluster(
@@ -653,7 +662,8 @@ function Building.hologram(m: Model, origin: CFrame): (Model, Model)
 	pivot.Name = "Pivot"
 	pivot.Transparency = 1
 	holo.PrimaryPart = pivot
-	Kit.blaster(holo, center * CFrame.Angles(0, math.pi / 2 + 0.25, 0) * CFrame.Angles(0.12, 0, 0), 23, Kit.GalaxyBlaster, true)
+	-- the game's best round blaster (LV 10, the Heartstone Heartlance), its middle on the pivot
+	Kit.minigun(holo, center * CFrame.Angles(0, math.pi / 2 + 0.25, 0) * CFrame.Angles(0.12, 0, 0), Building.HologramLength, 10, "Middle")
 	local gems = Instance.new("Model")
 	gems.Name = "VaultGems"
 	gems.Parent = m

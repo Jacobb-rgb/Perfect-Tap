@@ -2,12 +2,12 @@
 	A giant stone king statue beside the Blaster Vault (after the owner's
 	concept art): a muscular body of grey stone blocks veined with glowing lava
 	cracks, a crown, a bearded face with glowing eyes, layered shoulder plates,
-	a purple tabard with the gold crest and a dark cape; one arm raises a lava
-	blaster, the other holds an open treasure map toward the visitors. It
-	stands on a stone pedestal with a fire line and a purple banner.
+	a purple tabard with the gold crest and a dark cape; one arm raises one of
+	the game's round blasters, the other holds an open treasure map toward the
+	visitors. It stands on a stone pedestal with a fire line and a purple banner.
 
 	ground = the pedestal's foot center, front = +Z; arm = the side of the
-	blaster arm (+1 = the statue's local +X). About 280 parts, no lights.
+	blaster arm (+1 = the statue's local +X). About 300 parts, no lights.
 ]]
 
 local Kit = require(script.Parent.Kit)
@@ -20,6 +20,10 @@ local CF = CFrame.new
 
 Statue.PedestalHeight = 8.4
 Statue.K = 1.85 -- studs per body unit (the body is ~15 units tall)
+-- the raised blaster: one of the game's round ones (owner 2026-11-21: "ať drží blastery a ne
+-- pistole"), LV 9's Royal Aurum Sunlance, lava gold like the cracks; its length in body units
+Statue.GunLevel = 9
+Statue.GunLength = 6
 
 -- Glowing zigzag cracks on a face: fcf = the face's center frame (Z out of it), hx, hy = its half size.
 local function cracks(m: Model, fcf: CFrame, hx: number, hy: number, n: number, rng: any, thick: number)
@@ -249,13 +253,12 @@ function Statue.build(parent: Instance, ground: CFrame, arm: number, name: strin
 	limb(E, H, 1.6, 1.65, 1)
 	Kit.block(m, CFrame.lookAt(E:Lerp(H, 0.78), H, fwd), V3(1.6 * k, 1.65 * k, 0.6 * k), Color3.fromRGB(70, 66, 76), Kit.SLATE)
 	Kit.block(m, CFrame.lookAt(H, H + (H - E).Unit, fwd), V3(1.5 * k, 1.5 * k, 1.3 * k), tone(), Kit.SLATE)
-	local L = 7.6 * k
 	local dir = (feet.Rotation * V3(arm * 0.18, 0.88, 0.42)).Unit
 	local Z = -dir
 	local X = (fwd - dir * fwd:Dot(dir)).Unit
 	local Y = Z:Cross(X)
-	-- place the blaster so its grip sits in the fist
-	Kit.blaster(m, CFrame.fromMatrix(H + dir * 0.2 * k, X, Y, Z) * CF(0, 0.1 * L, -0.13 * L), L, Kit.LavaBlaster, true)
+	-- one of the game's round blasters, its grip in the fist, the barrel up and out
+	Kit.minigun(m, CFrame.fromMatrix(H + dir * 0.2 * k, X, Y, Z), Statue.GunLength * k, Statue.GunLevel)
 	-- the map arm: down and forward, holding an open map toward the visitors
 	local S2, E2, H2 = P(-arm * 2.85, 10.6, 0), P(-arm * 3.45, 8.5, 1.3), P(-arm * 2.6, 8.9, 3.1)
 	limb(S2, E2, 1.9, 1.9, 2)
