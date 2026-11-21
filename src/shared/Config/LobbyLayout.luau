@@ -123,7 +123,9 @@ LobbyLayout.Budget = {
 	LobbyLights = 70, -- (2026-10-20: + ~20 street lamp lights, every other lamp along the roads; shadows off)
 	-- phones (integrator 2026-10-18): what streams in around a player in the lobby, i.e. the
 	-- lobby area plus every Persistent model's parts anywhere, plus the 8 yard museums
-	-- (steps 6-7): ~15,510 parts (tests/PhoneBudget.spec.luau, map v26)
+	-- (steps 6-7): ~15,510 parts (tests/PhoneBudget.spec.luau, map v26); map v86 with the round blasters at the
+	-- Blaster Vault and THE GREAT FORGE (owner 2026-11-21): 17,986 in the spec's measure (its fallback looks: 14
+	-- to spare, the next lobby addition needs a raise or a trim), 17,336 in the real baked place
 	PhoneParts = 18000,
 	-- phones (integrator 2026-10-22, the SKY HAVEN review): everything within Workspace.
 	-- StreamingTargetRadius (384) of the spawn or the plaza, Lod models included, + the Persistent

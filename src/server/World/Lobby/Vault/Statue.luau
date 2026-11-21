@@ -24,6 +24,9 @@ Statue.K = 1.85 -- studs per body unit (the body is ~15 units tall)
 -- pistole"), LV 9's Royal Aurum Sunlance, lava gold like the cracks; its length in body units
 Statue.GunLevel = 9
 Statue.GunLength = 6
+-- body units along the gun's own +Y (its top): the grip stays in the fist, the body rests on the fist's
+-- top instead of in the fist and the forearm (integrator review 2026-11-21)
+Statue.GunLift = 0.7
 
 -- Glowing zigzag cracks on a face: fcf = the face's center frame (Z out of it), hx, hy = its half size.
 local function cracks(m: Model, fcf: CFrame, hx: number, hy: number, n: number, rng: any, thick: number)
@@ -258,7 +261,9 @@ function Statue.build(parent: Instance, ground: CFrame, arm: number, name: strin
 	local X = (fwd - dir * fwd:Dot(dir)).Unit
 	local Y = Z:Cross(X)
 	-- one of the game's round blasters, its grip in the fist, the barrel up and out
-	Kit.minigun(m, CFrame.fromMatrix(H + dir * 0.2 * k, X, Y, Z), Statue.GunLength * k, Statue.GunLevel)
+	local gun =
+		Kit.minigun(m, CFrame.fromMatrix(H + dir * 0.2 * k + Y * Statue.GunLift * k, X, Y, Z), Statue.GunLength * k, Statue.GunLevel)
+	gun:SetAttribute("Spot", "Statue")
 	-- the map arm: down and forward, holding an open map toward the visitors
 	local S2, E2, H2 = P(-arm * 2.85, 10.6, 0), P(-arm * 3.45, 8.5, 1.3), P(-arm * 2.6, 8.9, 3.1)
 	limb(S2, E2, 1.9, 1.9, 2)

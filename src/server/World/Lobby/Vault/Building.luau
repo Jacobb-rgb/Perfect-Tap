@@ -599,19 +599,17 @@ function Building.frontGable(m: Model, origin: CFrame)
 			Kit.SLATE
 		)
 	end
-	-- (the game's round blasters, LV 9's lava gold, their backs together and the muzzles out and a
-	-- little up: owner 2026-11-21; two crossed round ones read as a tangle; a box is ~1.07 lengths)
+	-- (the game's round blasters, LV 9's lava gold, their backs together on the middle and the muzzles
+	-- out and a little up: owner 2026-11-21; two crossed round ones read as a tangle)
 	for _, sx in { -1, 1 } do
-		Kit.minigun(
+		local gun = Kit.minigun(
 			m,
-			origin
-				* CF(sx * Building.EmblemLength * 0.535, 30.6, zG + 2.6)
-				* CFrame.Angles(0, 0, sx * 0.12)
-				* CFrame.Angles(0, -sx * math.pi / 2, 0),
+			origin * CF(sx * 0.05, 30.6, zG + 2.6) * CFrame.Angles(0, 0, sx * 0.12) * CFrame.Angles(0, -sx * math.pi / 2, 0),
 			Building.EmblemLength,
 			9,
-			"Middle"
+			"Back"
 		)
+		gun:SetAttribute("Spot", "Gable")
 	end
 	Kit.gemCluster(
 		m,
@@ -662,8 +660,16 @@ function Building.hologram(m: Model, origin: CFrame): (Model, Model)
 	pivot.Name = "Pivot"
 	pivot.Transparency = 1
 	holo.PrimaryPart = pivot
-	-- the game's best round blaster (LV 10, the Heartstone Heartlance), its middle on the pivot
-	Kit.minigun(holo, center * CFrame.Angles(0, math.pi / 2 + 0.25, 0) * CFrame.Angles(0.12, 0, 0), Building.HologramLength, 10, "Middle")
+	-- the game's best round blaster (LV 10, the Heartstone Heartlance), its round body's middle on the
+	-- pivot: it turns on the spot
+	local gun = Kit.minigun(
+		holo,
+		center * CFrame.Angles(0, math.pi / 2 + 0.25, 0) * CFrame.Angles(0.12, 0, 0),
+		Building.HologramLength,
+		10,
+		"Middle"
+	)
+	gun:SetAttribute("Spot", "Hologram")
 	local gems = Instance.new("Model")
 	gems.Name = "VaultGems"
 	gems.Parent = m

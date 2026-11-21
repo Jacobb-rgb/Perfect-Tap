@@ -211,8 +211,12 @@ function Interior.counter(m: Model, origin: CFrame): BasePart
 	Kit.bit(m, sc * CF(0, 0.5, 0), V3(0.4, 1, 0.4), Color3.fromRGB(30, 31, 38))
 	Kit.bit(m, sc * CF(0, 1.9, 0) * CFrame.Angles(-0.15, 0, 0), V3(3.4, 2.1, 0.3), Color3.fromRGB(30, 31, 38))
 	Kit.glow(m, sc * CF(0, 1.9, 0) * CFrame.Angles(-0.15, 0, 0) * CF(0, 0, 0.16), V3(3.0, 1.75, 0.04), Color3.fromRGB(255, 170, 80))
-	-- one of the game's round blasters lying on the counter (LV 10, owner 2026-11-21: blasters, not rifles)
-	Kit.minigun(m, origin * CF(3, 4.2, 5.3) * CFrame.Angles(0, -1.3, 0), 3.4, 10, "Bottom")
+	-- one of the game's round blasters (LV 10, owner 2026-11-21: blasters, not rifles) standing on its flat
+	-- round back on the counter, the muzzle up, its side to the room (its crystals and grip leave it no
+	-- way to lie flat: integrator review 2026-11-21)
+	local upright = CFrame.fromMatrix(Vector3.zero, V3(0, 0, 1), V3(-1, 0, 0)) -- its side +Z, its back down
+	local gun = Kit.minigun(m, origin * CF(3, 4.2, 5.3) * CFrame.Angles(0, -0.4, 0) * upright, 3.4, 10, "Back")
+	gun:SetAttribute("Spot", "Counter")
 	ShopkeeperConfig.mark(top, origin * CF(0, 1.25, 1.0) * CFrame.Angles(0, math.pi, 0), "Vault") -- (on a step the counter hides)
 	return top
 end
@@ -378,19 +382,48 @@ local function volcanoPainting(m: Model, f: CFrame)
 	Kit.glow(m, c * CF(-0.5, -0.1, 0.12) * CFrame.Angles(0, 0, -0.5), V3(0.14, 2.2, 0.04), Color3.fromRGB(255, 120, 40))
 end
 
--- A wooden rack with two of the game's round blasters (LV 9 and LV 10) on brass pegs.
+-- the rack's two round blasters (LV 9 over LV 10): their round bodies' undersides (rack frame, the board
+-- 5 high round 0); a row's crystals and grip reach ~0.4 under its body and ~0.4 over it
+Interior.RackRows = { { Level = 9, Y = 0.75 }, { Level = 10, Y = -1.9 } }
+Interior.RackPegX = 1.6 -- a brass peg under either end of each body (the flange, the back)
+
+-- A wooden rack with two of the game's round blasters on brass pegs.
 local function weaponRack(m: Model, f: CFrame)
-	Kit.bit(m, f * CF(0, 0, 0.15), V3(8.6, 5, 0.3), C.WoodDark)
+	local board = Kit.bit(m, f * CF(0, 0, 0.15), V3(8.6, 5, 0.3), C.WoodDark)
+	board.Name = "RackBoard"
 	for _, sx in { -1, 1 } do
 		Kit.bit(m, f * CF(sx * 4.5, 0, 0.3), V3(0.5, 5.6, 0.6), C.Wood)
 	end
-	for i, level in { 9, 10 } do
-		local y = 1.0 - (i - 1) * 2.4
-		for _, sx in { -1.6, 1.6 } do
-			Kit.bit(m, f * CF(sx, y - 0.65, 0.6), V3(0.25, 0.25, 0.9), C.Brass, Kit.METAL)
+	for _, row in Interior.RackRows do
+		-- along the rack, its side to the room ...
+		local gun, box = Kit.minigun(m, f * CF(0, row.Y, 0) * CFrame.Angles(0, -math.pi / 2, 0), 3.7, row.Level, "Bottom")
+		gun:SetAttribute("Spot", "Rack")
+		-- ... out from the board till its wall side (its -X: crystals, a bolt) is 0.08 clear of the board's face
+		local out = 0.38 - box.Full.Lo.X
+		local by = f:VectorToWorldSpace(V3(0, 0, out))
+		for _, d in gun:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CFrame += by
+			end
 		end
-		-- lying on the pegs, its side to the room, clear of the board
-		Kit.minigun(m, f * CF(0, y - 0.525, 1.35) * CFrame.Angles(0, -math.pi / 2, 0), 3.7, level, "Bottom")
+		-- a brass peg from the board to under the body's middle line, its top on the body's underside there
+		for _, sx in { -Interior.RackPegX, Interior.RackPegX } do
+			local top = math.huge
+			for _, d in gun:GetDescendants() do
+				if d:IsA("BasePart") and not Kit.MinigunLoose[d.Name] then
+					local rel = f:ToObjectSpace(d.CFrame)
+					local e = Kit.extent(rel, d.Size)
+					if math.abs(rel.X - sx) <= e.X + 0.125 then
+						top = math.min(top, rel.Y - e.Y)
+					end
+				end
+			end
+			if top < math.huge then
+				local front = out + 0.3
+				local peg = Kit.bit(m, f * CF(sx, top - 0.125, (0.15 + front) / 2), V3(0.25, 0.25, front - 0.15), C.Brass, Kit.METAL)
+				peg.Name = "RackPeg"
+			end
+		end
 	end
 end
 

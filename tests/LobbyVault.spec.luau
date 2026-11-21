@@ -102,10 +102,30 @@ return function(T, Loader)
 		end
 	end)
 
+	-- The box round parts' 8 corners each, in `frame`'s axes (the world's when nil).
+	local function cornerBox(list: { any }, frame: any?): (any, any)
+		local lo = Vector3.new(math.huge, math.huge, math.huge)
+		local hi = -lo
+		for _, p in list do
+			local h = p.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local w = p.CFrame * roblox.CFrame.new(sx * h.X, sy * h.Y, sz * h.Z)
+						local c = (if frame then frame:ToObjectSpace(w) else w).Position
+						lo = Vector3.new(math.min(lo.X, c.X), math.min(lo.Y, c.Y), math.min(lo.Z, c.Z))
+						hi = Vector3.new(math.max(hi.X, c.X), math.max(hi.Y, c.Y), math.max(hi.Z, c.Z))
+					end
+				end
+			end
+		end
+		return lo, hi
+	end
+
 	T.test("its blasters are the game's round ones, no long rifles (owner 2026-11-21)", function()
 		local MinigunBlaster = Loader.requirePath("ReplicatedStorage.Shared.Builders.MinigunBlaster")
 		local Kit = Loader.requirePath("ServerScriptService.Server.World.Lobby.Vault.Kit")
-		local guns = 0
+		local guns, spots = 0, {}
 		for _, d in built:GetDescendants() do
 			if d:IsA("Model") and d.Name == "DecorBlaster" then
 				guns += 1
@@ -114,25 +134,95 @@ return function(T, Loader)
 				for _, p in list do
 					T.falsy(Kit.MinigunSkip[p.Name], "no details too small to see: " .. p.Name)
 				end
+				T.truthy(d:HasTag("NoStuds"), "a round blaster keeps its smooth look (no studs)")
+				local spot = d:GetAttribute("Spot")
+				spots[spot] = (spots[spot] or 0) + 1
 			end
 		end
 		T.eq(guns, 8, "the statues' two, the gable's two, the hologram's, the counter's and the rack's two")
+		for spot, n in { Statue = 2, Gable = 2, Hologram = 1, Counter = 1, Rack = 2 } do
+			T.eq(spots[spot], n, spot .. " blasters")
+		end
 		for _, name in { "VaultStatueWest", "VaultStatueEast", "VaultHologram" } do
 			local holder = built:FindFirstChild(name, true)
 			T.truthy(holder and holder:FindFirstChild("DecorBlaster"), name .. " holds a round blaster")
 		end
-		-- the hologram turns about its pivot's Y axis: its blaster's middle sits on that axis
-		local holo = built:FindFirstChild("VaultHologram", true)
-		local lo = Vector3.new(math.huge, math.huge, math.huge)
-		local hi = -lo
-		for _, p in parts(holo:FindFirstChild("DecorBlaster")) do
-			local c, h = p.CFrame.Position, p.Size / 2
-			lo = Vector3.new(math.min(lo.X, c.X - h.X), math.min(lo.Y, c.Y - h.Y), math.min(lo.Z, c.Z - h.Z))
-			hi = Vector3.new(math.max(hi.X, c.X + h.X), math.max(hi.Y, c.Y + h.Y), math.max(hi.Z, c.Z + h.Z))
+	end)
+
+	T.test("its round blasters sit right: on the spin axis, back to back, on their pegs, on the counter", function()
+		local Kit = Loader.requirePath("ServerScriptService.Server.World.Lobby.Vault.Kit")
+		local bySpot: { [string]: { any } } = {}
+		for _, d in built:GetDescendants() do
+			if d:IsA("Model") and d.Name == "DecorBlaster" then
+				local spot = d:GetAttribute("Spot")
+				bySpot[spot] = bySpot[spot] or {}
+				table.insert(bySpot[spot], d)
+			end
 		end
+		local function body(gun: any): { any }
+			local out = {}
+			for _, p in parts(gun) do
+				if not Kit.MinigunLoose[p.Name] then
+					table.insert(out, p)
+				end
+			end
+			return out
+		end
+		-- the hologram turns about its pivot's Y axis: its round body's middle sits on that axis
+		local holo = built:FindFirstChild("VaultHologram", true)
+		local lo, hi = cornerBox(body(bySpot.Hologram[1]))
 		local mid, pivot = (lo + hi) / 2, holo.PrimaryPart.CFrame.Position
 		local off = Vector3.new(mid.X - pivot.X, 0, mid.Z - pivot.Z).Magnitude
-		T.truthy(off < 1.5, `the hologram's blaster turns about its middle ({off} studs off the axis)`)
+		T.truthy(off < 0.15, `the hologram's blaster turns on the spot ({off} studs off the axis)`)
+		-- the gable's two: their round backs together
+		local gap = math.huge
+		local a, b = body(bySpot.Gable[1]), body(bySpot.Gable[2])
+		for _, p in a do
+			local alo, ahi = cornerBox({ p })
+			for _, q in b do
+				local blo, bhi = cornerBox({ q })
+				local dx = math.max(0, blo.X - ahi.X, alo.X - bhi.X)
+				local dy = math.max(0, blo.Y - ahi.Y, alo.Y - bhi.Y)
+				local dz = math.max(0, blo.Z - ahi.Z, alo.Z - bhi.Z)
+				gap = math.min(gap, math.sqrt(dx * dx + dy * dy + dz * dz))
+			end
+		end
+		T.truthy(gap <= 0.3, `the gable's blasters back to back ({gap} apart)`)
+		-- the rack: every peg holds a body from below, no gun in the board, the rows apart
+		local pegs, rackGuns = 0, bySpot.Rack
+		for _, peg in parts(built) do
+			if peg.Name == "RackPeg" then
+				pegs += 1
+				local below = math.huge
+				for _, gun in rackGuns do
+					for _, p in body(gun) do
+						local plo, phi = cornerBox({ p }, peg.CFrame)
+						local h = peg.Size / 2
+						if plo.X <= h.X and phi.X >= -h.X and plo.Z <= h.Z and phi.Z >= -h.Z and plo.Y >= -0.05 then
+							below = math.min(below, plo.Y - h.Y)
+						end
+					end
+				end
+				T.truthy(below >= -0.03 and below <= 0.1, `a rack blaster's body lies on its peg ({below} above it)`)
+			end
+		end
+		T.eq(pegs, 4, "two pegs a rack blaster")
+		local board = built:FindFirstChild("RackBoard", true)
+		local rows = {}
+		for _, gun in rackGuns do
+			local glo, ghi = cornerBox(parts(gun), board.CFrame)
+			T.truthy(glo.Z >= board.Size.Z / 2 - 0.01, `a rack blaster stays out of the board ({glo.Z})`)
+			table.insert(rows, { glo.Y, ghi.Y })
+		end
+		table.sort(rows, function(x, y)
+			return x[1] > y[1]
+		end)
+		T.truthy(rows[1][1] - rows[2][2] >= 0.1, `the rack's rows apart ({rows[1][1] - rows[2][2]})`)
+		-- the counter's: standing on its back, nothing in the wood, nothing hanging over it
+		local counter = built:FindFirstChild("Counter", true)
+		local top = counter.CFrame.Position.Y + counter.Size.Y / 2
+		local clo = cornerBox(parts(bySpot.Counter[1]))
+		T.truthy(math.abs(clo.Y - top) <= 0.05, `the counter's blaster stands on the counter ({clo.Y - top})`)
 	end)
 
 	T.test("the vault package is deterministic", function()

@@ -23,6 +23,7 @@ local Geo = require(Shared.Builders.Geo)
 local KenneyBlaster = require(Shared.Builders.KenneyBlaster)
 local MinigunBlaster = require(Shared.Builders.MinigunBlaster)
 local LobbyLayout = require(Shared.Config.LobbyLayout)
+local StudStyleConfig = require(Shared.Config.StudStyleConfig)
 local Rng = require(Shared.Util.Rng)
 local Style = require(script.Parent.Parent.Style)
 
@@ -373,13 +374,42 @@ end
 
 ---------------------------------------------------------------- blasters and cases
 
--- Where a decoration blaster's cf sits: on top of its grip (the hand), the middle of its box, or the
--- middle of its box's underside (lying on something).
-export type Anchor = "Hand" | "Middle" | "Bottom"
+-- Where a decoration blaster's cf sits: on top of its grip (the hand), or on the box of its round body
+-- (Kit.MinigunLoose left out): its middle, the middle of its underside (lying on something) or the
+-- middle of its back (standing on it; two back to back).
+export type Anchor = "Hand" | "Middle" | "Bottom" | "Back"
+export type Box = { Lo: Vector3, Hi: Vector3 }
 
 -- A decoration blaster leaves out the details too small to see there (the flange's rim dots and the
--- drum's lights, ~0.1 of a gun's 5.6 studs): 10 parts fewer each (phones' streaming budget)
+-- drum's lights, ~0.1 of a gun's 5.6 studs): 10 parts fewer each (phones' streaming budget) ...
 Kit.MinigunSkip = { Dot = true, Light = true } :: { [string]: boolean }
+-- ... and its anchors leave out what sticks out of its round body (the crystals, the grip)
+Kit.MinigunLoose = { Crystal = true, CrystalTip = true, Grip = true } :: { [string]: boolean }
+
+-- The half size, along the axes `cf` is given in, of a box at `cf` of `size` (its rotated extent).
+function Kit.extent(cf: CFrame, size: Vector3): Vector3
+	local h = size / 2
+	local x, y, z = cf.RightVector, cf.UpVector, cf.LookVector
+	return Vector3.new(
+		math.abs(x.X) * h.X + math.abs(y.X) * h.Y + math.abs(z.X) * h.Z,
+		math.abs(x.Y) * h.X + math.abs(y.Y) * h.Y + math.abs(z.Y) * h.Z,
+		math.abs(x.Z) * h.X + math.abs(y.Z) * h.Y + math.abs(z.Z) * h.Z
+	)
+end
+
+-- The box round the parts `keep` picks, in the frame their CFrames are given in.
+local function boxOf(parts: { BasePart }, keep: (BasePart) -> boolean): Box
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, p in parts do
+		if keep(p) then
+			local c, e = p.CFrame.Position, Kit.extent(p.CFrame, p.Size)
+			lo = Vector3.new(math.min(lo.X, c.X - e.X), math.min(lo.Y, c.Y - e.Y), math.min(lo.Z, c.Z - e.Z))
+			hi = Vector3.new(math.max(hi.X, c.X + e.X), math.max(hi.Y, c.Y + e.Y), math.max(hi.Z, c.Z + e.Z))
+		end
+	end
+	return { Lo = lo, Hi = hi }
+end
 
 --[[
 	One of the game's own round blasters (Builders/MinigunBlaster: the gun every player
@@ -387,10 +417,12 @@ Kit.MinigunSkip = { Dot = true, Light = true } :: { [string]: boolean }
 	2026-11-21: "ať drží blastery a ne pistole", the statues and the hologram over the
 	Vault): level `level` in its Vault ore's colours, `length` studs long as the gun is
 	(MinigunBlaster.Length; its crystals and back reach ~7 % further). cf = its anchor
-	(Hand by default), the barrel along -Z, +Y up. Small parts: no collision, no shadow;
-	46-81 of them by level (Kit.MinigunSkip left out). Returns its model.
+	(Hand by default), the barrel along -Z, +Y up. Small parts: no collision, no shadow,
+	no studs (the model is tagged NoStuds, like the gun a player holds); 46-81 of them
+	by level (Kit.MinigunSkip left out). Returns its model and the boxes of its round
+	body and of all of it, in cf's frame.
 ]]
-function Kit.minigun(parent: Instance, cf: CFrame, length: number, level: number, anchor: Anchor?): Model
+function Kit.minigun(parent: Instance, cf: CFrame, length: number, level: number, anchor: Anchor?): (Model, { Body: Box, Full: Box })
 	local oreId = BlasterData.vaultOre(level)
 	local look = BlasterBuilder.look(level, oreId)
 	local ore = if look.Rusty then "" else oreId
@@ -410,23 +442,22 @@ function Kit.minigun(parent: Instance, cf: CFrame, length: number, level: number
 			return p
 		end
 	)
-	-- the anchor in the gun's own frame (its parts' boxes, near enough for the turned crystals)
-	local offset = Vector3.zero
-	if anchor == "Middle" or anchor == "Bottom" then
-		local lo = Vector3.new(math.huge, math.huge, math.huge)
-		local hi = -lo
-		for _, p in parts do
-			local c, h = p.CFrame.Position, p.Size / 2
-			lo = Vector3.new(math.min(lo.X, c.X - h.X), math.min(lo.Y, c.Y - h.Y), math.min(lo.Z, c.Z - h.Z))
-			hi = Vector3.new(math.max(hi.X, c.X + h.X), math.max(hi.Y, c.Y + h.Y), math.max(hi.Z, c.Z + h.Z))
-		end
-		offset = (lo + hi) / 2
-		if anchor == "Bottom" then
-			offset = Vector3.new(offset.X, lo.Y, offset.Z)
-		end
-	end
+	-- the anchor in the gun's own frame
+	local body = boxOf(parts, function(p: BasePart): boolean
+		return not Kit.MinigunLoose[p.Name]
+	end)
+	local full = boxOf(parts, function(): boolean
+		return true
+	end)
+	local mid = (body.Lo + body.Hi) / 2
+	local offset = if anchor == "Middle"
+		then mid
+		elseif anchor == "Bottom" then Vector3.new(mid.X, body.Lo.Y, mid.Z)
+		elseif anchor == "Back" then Vector3.new(mid.X, mid.Y, body.Hi.Z)
+		else Vector3.zero
 	local gun = Instance.new("Model")
 	gun.Name = "DecorBlaster"
+	gun:AddTag(StudStyleConfig.SkipTag)
 	local s = length / MinigunBlaster.Length
 	for _, p in parts do
 		local at = p.CFrame
@@ -435,7 +466,10 @@ function Kit.minigun(parent: Instance, cf: CFrame, length: number, level: number
 		p.Parent = gun
 	end
 	gun.Parent = parent
-	return gun
+	local function scaled(b: Box): Box
+		return { Lo = (b.Lo - offset) * s, Hi = (b.Hi - offset) * s }
+	end
+	return gun, { Body = scaled(body), Full = scaled(full) }
 end
 
 --[[
