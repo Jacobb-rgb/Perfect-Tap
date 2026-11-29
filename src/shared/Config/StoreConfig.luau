@@ -13,7 +13,7 @@
 	(Section.Banner: "Limited" = the limited golem edition, LimitedGolems;
 	"Royal" = the Royal Egg's golems and odds). Looks:
 	  Bundle     the Forgemaster's Pass: the crown, its lines, a gold price
-	  Starter    the Starter Pack: its golem, coins and podium skin in slots
+	  Starter    the Starter Pack: its golem, coins, hoverboard and podium skin in slots
 	  Coins      a coin pack: the coins at the player's income now, a price
 	  Pass       a game pass: title, picture, short line, price (OWNED after)
 	  Blaster    the next blaster level (the band of the player's level)
@@ -139,9 +139,16 @@ local function card(spec: CardSpec): CardSpec
 end
 
 -- the Forgemaster's Pass's lines (its Perks: Podiums, OfflineExtension, StrongBack, ForgeVip, Workshop)
--- (owner 2026-11-17: the Glimmer Grotto is a VIP cave on every plot now, World/PlotCave)
-local BIG_PASS_LINES = { "Podiums 4 and 5", "50% income while away, 12 h", "Double backpack space", "Plot VIP cave + machine slots" }
-local BIG_PASS_ICONS = { "star", "moon", "backpack", "gem" }
+-- (owner 2026-11-17: the Glimmer Grotto is a VIP cave on every plot now, World/PlotCave;
+-- owner 2026-11-29: the 2x Money pass's perk is in it too, the first line)
+local BIG_PASS_LINES = {
+	"2x Money forever",
+	"Podiums 4 and 5",
+	"50% income while away, 12 h",
+	"Double backpack space",
+	"Plot VIP cave + machine slots",
+}
+local BIG_PASS_ICONS = { "cash", "star", "moon", "backpack", "gem" }
 
 StoreConfig.Cards = {
 	---------------------------------------------------------------- FEATURED
@@ -174,7 +181,7 @@ StoreConfig.Cards = {
 		Section = "Featured",
 		Row = 1,
 		Title = "Starter Pack",
-		Lines = { "Rare golem Gilded Porter", "20 min of income in coins", "Pioneer podium skin + title" },
+		Lines = { "Gilded Porter golem +25% income", "5,000,000 coins right away", "Terra Forge Custom hoverboard", "Pioneer podium skin + title" },
 	}),
 	---------------------------------------------------------------- GOLEMS (after the Royal Egg banner)
 	card({

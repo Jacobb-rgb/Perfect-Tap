@@ -64,7 +64,8 @@
 	    "StarterPack" products: the Starter Pack (StarterPackService): its
 	                 Golem (paid, past the cap like a Royal capsule's), its
 	                 coins (coinPackAmount: CoinSeconds of income, at least
-	                 MinCoins) and its PodiumSkin + title, recorded in
+	                 MinCoins), its Board (HoverboardService.giftBoard; never revoked)
+	                 and its PodiumSkin + title, recorded in
 	                 data.StarterPack.BoughtAt. Once = true: prompted only
 	                 while not bought ("Owned" after) and in the offer window
 	                 (StarterPackService.offerOpen); a second receipt of the
@@ -152,6 +153,7 @@ export type Product = {
 	Spins: number?, -- Grant "WheelSpins": bought spins of the Spin & Win wheel (WheelService)
 	Golem: string?, -- Grant "StarterPack": the GolemConfig kind it gives (one, fixed: not random)
 	PodiumSkin: string?, -- Grant "StarterPack": the ArtifactConfig.PodiumSkins id it unlocks
+	Board: string?, -- Grant "StarterPack": the HoverboardData board it gives (owned forever, kept through rebirths; HoverboardService.giftBoard)
 	Once: boolean?, -- a developer product sold once per account ("Owned" after; StarterPackService)
 }
 -- (MonetizationService's name for a pass or product)
@@ -227,16 +229,19 @@ end
 
 local LIST: { Product } = {
 	---------------------------------------------------------------- game passes
+	-- (owner 2026-11-29: 600 R$ and the 2x Money pass's perk inside; a player who owns
+	-- both keeps x2, never x4: the perk is one flag, MonetizationService revokes only
+	-- perks no other owned pass gives)
 	{
 		Key = "BigPass",
 		Grant = "Perks",
 		Kind = "GamePass",
 		Id = 0,
-		Robux = 560,
+		Robux = 600,
 		Name = "Forgemaster's Pass",
-		Description = "Podiums 4 and 5, podiums earn 50% offline for 12 hours, double backpack space, your own Glimmer Grotto VIP cave on your plot and extra machine slots. "
+		Description = "2x Money forever (podium income and sales), podiums 4 and 5, podiums earn 50% offline for 12 hours, double backpack space, your own Glimmer Grotto VIP cave on your plot and extra machine slots. "
 			.. MonetizationConfig.grottoOddsText(),
-		Perks = { "Podiums", "OfflineExtension", "StrongBack", "ForgeVip", "Workshop" },
+		Perks = { "DoubleMoney", "Podiums", "OfflineExtension", "StrongBack", "ForgeVip", "Workshop" },
 	},
 	{
 		Key = "Podiums",
@@ -285,7 +290,11 @@ local LIST: { Product } = {
 	-- (one per account, offered in the first hour of play: StarterPackService.
 	-- Nothing random in it, so it is not a paid random item: no Triple Lucky,
 	-- no capsule. Its coins are "coins for Robux": offered only while
-	-- coinsBuyable(), like the coin packs.)
+	-- coinsBuyable(), like the coin packs. Owner 2026-11-29: "too little for
+	-- the price": the golem +25 % income, 5,000,000 coins right away
+	-- (CoinSeconds 0: no income part, MinCoins is the amount) and the Terra
+	-- Forge Custom hoverboard, the 49 R$ pass's board, owned without the pass:
+	-- HoverboardService never takes it back from a Starter Pack buyer.)
 	{
 		Key = "StarterPack",
 		Grant = "StarterPack",
@@ -293,10 +302,11 @@ local LIST: { Product } = {
 		Id = 0,
 		Robux = 99,
 		Name = "Starter Pack",
-		Description = 'Once per player: the Rare golem Gilded Porter (+10% podium income), 20 minutes of your podium income in coins (at least 15,000) and the Pioneer podium skin with the title "Pioneer".',
+		Description = 'Once per player: the golem Gilded Porter (+25% podium income), 5,000,000 coins right away, the Terra Forge Custom hoverboard and the Pioneer podium skin with the title "Pioneer".',
 		Golem = "GildedPorter",
-		CoinSeconds = 1200,
-		MinCoins = 15000,
+		CoinSeconds = 0,
+		MinCoins = 5000000,
+		Board = "TerraForgeCustom",
 		PodiumSkin = "Pioneer",
 		Once = true,
 	},
@@ -306,7 +316,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 49,
+		Robux = 39,
 		Name = "Royal Egg",
 		Description = "Wakes 1 golem from a Royal Capsule (odds shown before buying).",
 		PaidRandom = true,
@@ -318,7 +328,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 139,
+		Robux = 109,
 		Name = "Royal Egg x3",
 		Description = "Wakes 3 golems from Royal Capsules (odds shown before buying).",
 		PaidRandom = true,
@@ -330,7 +340,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 229,
+		Robux = 175,
 		Name = "Royal Egg x5",
 		Description = "Wakes 5 golems from Royal Capsules (odds shown before buying).",
 		PaidRandom = true,
@@ -342,7 +352,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 429,
+		Robux = 329,
 		Name = "Royal Egg x10",
 		Description = "Wakes 10 golems from Royal Capsules (odds shown before buying).",
 		PaidRandom = true,
@@ -356,7 +366,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 99,
+		Robux = 79,
 		Name = "Dragonforge Shard",
 		Description = "Wakes 1 golem of the limited Dragonforge edition (odds shown before buying).",
 		PaidRandom = true,
@@ -368,7 +378,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 249,
+		Robux = 219,
 		Name = "Dragonforge Shard x3",
 		Description = "Wakes 3 golems of the limited Dragonforge edition (odds shown before buying).",
 		PaidRandom = true,
@@ -380,7 +390,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 799,
+		Robux = 699,
 		Name = "Dragonforge Shard x10",
 		Description = "Wakes 10 golems of the limited Dragonforge edition (odds shown before buying).",
 		PaidRandom = true,
@@ -392,7 +402,7 @@ local LIST: { Product } = {
 		Grant = "Capsule",
 		Kind = "Product",
 		Id = 0,
-		Robux = 3499,
+		Robux = 2999,
 		Name = "Dragonforge Shard x50",
 		Description = "Wakes 50 golems of the limited Dragonforge edition (odds shown before buying). Golems that don't fit wake as soon as there is room.",
 		PaidRandom = true,

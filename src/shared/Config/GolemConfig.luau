@@ -394,7 +394,9 @@ GolemConfig.List = {
 		Trim = rgb(150, 100, 20),
 		Accessory = "LampHelmet",
 		Scale = 1.1,
-		Bonus = { Type = "Income", Value = 0.1 },
+		-- (the Starter Pack's golem, no egg wakes it; owner 2026-11-29: +10 % -> +25 %,
+		-- a real head start, still below the Royal Egg's Rare and up)
+		Bonus = { Type = "Income", Value = 0.25 },
 		Family = "Royal",
 		Lore = "Carried gold for the Royal Railway. Old habits: it counts your coins.",
 	}),

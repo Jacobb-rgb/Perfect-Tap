@@ -60,7 +60,11 @@ for _, sheet in IconAssets.StickerSheets do
 		-- the parts' names, in Export.collect's order (the same walk and the same filter)
 		local names = {}
 		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.99 then
+			-- (an uploaded mesh, MeshKit's Asset attribute, goes to scene.meshes, not scene.parts:
+			-- the podium since the owner's models came)
+			local asset = if d.ClassName == "MeshPart" then d:GetAttribute("Asset") else nil
+			local uploaded = type(asset) == "string" and asset ~= ""
+			if d:IsA("BasePart") and d.Transparency < 0.99 and not uploaded then
 				table.insert(names, d.Name)
 			end
 		end

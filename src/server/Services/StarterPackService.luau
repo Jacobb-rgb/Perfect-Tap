@@ -1,6 +1,7 @@
 --[[
 	StarterPackService: the Starter Pack (MonetizationConfig "StarterPack",
-	99 R$, a developer product sold once per account).
+	99 R$, a developer product sold once per account; owner 2026-11-29: a
+	stronger golem, 5,000,000 coins and the Terra Forge Custom hoverboard).
 
 	- The offer: open while the save never bought it and the player has
 	  played less than OfferSeconds (data.Stats.PlaySeconds, credited by
@@ -17,7 +18,10 @@
 	  past the inventory cap up to MaxSaved like a Royal capsule's; past
 	  MaxSaved it waits in data.Golems.Pending), coinPackAmount coins
 	  (CoinSeconds of the podium income now, at least MinCoins; kept through
-	  a rebirth as PaidCoins), and the Pioneer podium skin + title
+	  a rebirth as PaidCoins; the pack's CoinSeconds is 0: a fixed MinCoins), the
+	  entry's Board (the Terra Forge Custom, HoverboardService.giftBoard: owned
+	  forever, never revoked by the pass's refund, equipped when it is the
+	  fastest; owned already: the rest is granted) and the Pioneer podium skin + title
 	  (ArtifactService.starterReward, shown while no collection reward is
 	  equipped). Recorded in data.StarterPack (BoughtAt, Count). A second
 	  receipt of the same account (two prompts open at once, or a prompt from
@@ -31,6 +35,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EconomyConfig = require(Shared.Config.EconomyConfig)
 local GolemConfig = require(Shared.Config.GolemConfig)
+local HoverboardData = require(Shared.Config.HoverboardData)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Format = require(Shared.Util.Format)
 local Net = require(Shared.Net)
@@ -144,6 +149,14 @@ local function grantStarter(player: Player, data: { [string]: any }, entry: Mone
 	else
 		table.insert(pendingOf(data), { Kind = kind, Paid = true })
 	end
+	-- the hoverboard (owned forever; owned already, a pass or a second receipt: the rest is still granted)
+	local boardName: string? = nil
+	if entry.Board then
+		local HoverboardService = require(script.Parent.HoverboardService) :: any
+		HoverboardService.giftBoard(player, data, entry.Board)
+		local board = HoverboardData.get(entry.Board)
+		boardName = if board then board.Name else nil
+	end
 	-- the coins (bought coins survive a rebirth while unspent)
 	EconomyService.award(player, amount, "StarterPack", true)
 	local paid = if finite(data.PaidCoins) then data.PaidCoins else 0
@@ -161,8 +174,9 @@ local function grantStarter(player: Player, data: { [string]: any }, entry: Mone
 		end
 	end)
 	local golem = GolemConfig.ById[kind]
+	local boardText = if boardName then `, the {boardName} hoverboard` else ""
 	Net.fire("Notify", player, {
-		Text = `Starter Pack: {golem.Name}, +{Format.big(amount)} coins and the Pioneer podium skin. Thank you!`,
+		Text = `Starter Pack: {golem.Name}, +{Format.big(amount)} coins{boardText} and the Pioneer podium skin. Thank you!`,
 		Kind = "Reward",
 	})
 	return true

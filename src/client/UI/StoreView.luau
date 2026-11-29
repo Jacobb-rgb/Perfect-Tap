@@ -156,6 +156,7 @@ export type CardRefs = {
 	Button: TextButton, -- its face: the click and gamepad stop of a one-price card
 	Title: TextLabel?,
 	Amount: TextLabel?, -- Coins / Starter: the coins it gives
+	Rate: TextLabel?, -- Coins: how the coins are counted ("5 min × $200K/s"), StoreView.rateText
 	Description: TextLabel?,
 	Note: TextLabel?, -- a line the controller changes (a STAR blaster's state, the blaster's rule)
 	Big: TextLabel?, -- the big line (the blaster's levels)
@@ -312,6 +313,23 @@ function StoreView.duration(seconds: number): string
 		return `{h} hour{if h == 1 then "" else "s"}`
 	end
 	return `{math.floor(s / 60 + 0.5)} min`
+end
+
+--[[
+	A coin pack's chip: how its coins are counted at this podium income (owner
+	2026-11-29: "so they know it is per second"): "5 min × $200K/s" (the
+	minutes of income it pays and the income per second they come from), or
+	"5 min of income" while the pack's minimum is what it pays (no income yet).
+]]
+function StoreView.rateText(key: string, income: number): string
+	local product = MonetizationConfig.Products[key]
+	local seconds = if product then product.CoinSeconds or 0 else 0
+	local time = StoreView.duration(seconds)
+	local rate = if type(income) == "number" and income == income and income > 0 then income else 0
+	if not product or seconds <= 0 or rate * seconds < (product.MinCoins or 0) or rate <= 0 then
+		return `{time} of income`
+	end
+	return `{time} × ${Format.big(rate)}/s`
 end
 
 -- What one buy button says over its price ("1 spin", "15 min", "3 Golems").
@@ -1000,7 +1018,8 @@ Looks.Bundle = function(holder, spec, w, h, m)
 	return refs
 end
 
--- The Starter Pack: its golem, its coins and its podium skin in slots, the price.
+-- The Starter Pack: what is inside in slots (its golem, its coins, its hoverboard, its podium
+-- skin: the ones its product gives), the price.
 Looks.Starter = function(holder, spec, w, h, m)
 	local face = shell(holder, paintOf(spec), h, {
 		Rays = UDim2.new(0.5, 0, 0, 30),
@@ -1010,19 +1029,31 @@ Looks.Starter = function(holder, spec, w, h, m)
 	local refs = newRefs(spec, holder, face)
 	cardTitle(refs, spec.Title or "Starter Pack", 26, 8)
 	local product = MonetizationConfig.Products[spec.Keys[1]]
-	local slotW, slotH, plus = 84, 96, 26
-	local x0 = math.floor((w - (3 * slotW + 2 * plus)) / 2)
-	local y = 46
+	-- the slots: Model (a live picture) or Sheet (the icon sheet's), Word under it; Coins = refs.Amount
+	type Slot = { Model: string, Sheet: string?, Word: string, Coins: boolean?, Idle: boolean? }
+	local slots: { Slot } = {}
 	local golem = GolemConfig.ById[product.Golem or ""]
-	local words = {
-		if golem then `{golem.Rarity} golem` else "Golem",
-		"$0",
-		"Podium skin",
-	}
-	local models = { "golem_" .. (product.Golem or "GildedPorter"), "cash_stack", "podium" }
-	-- (the coins: the icon sheet's, like the Cash tab's coin stack; the golem and the podium: their stickers)
-	local sheets: { [number]: string } = { [2] = "coins" }
-	for i = 1, 3 do
+	if golem then
+		-- (its bonus says more than its rarity: "+25% Income")
+		table.insert(slots, { Model = "golem_" .. golem.Id, Word = GolemConfig.describe(golem.Id), Idle = true })
+	end
+	if product.CoinSeconds then
+		-- (the coins: the icon sheet's, like the Cash tab's coin stack)
+		table.insert(slots, { Model = "cash_stack", Sheet = "coins", Word = "$0", Coins = true })
+	end
+	if product.Board then
+		table.insert(slots, { Model = "board_" .. product.Board, Word = "Hoverboard" })
+	end
+	if product.PodiumSkin then
+		table.insert(slots, { Model = "podium", Word = "Podium skin" })
+	end
+	local n = #slots
+	local plus = if n >= 4 then 16 else 26
+	local slotW, slotH = math.min(84, math.floor((w - 24 - (n - 1) * plus) / math.max(n, 1))), 96
+	local x0 = math.floor((w - (n * slotW + (n - 1) * plus)) / 2)
+	local y = 46
+	local picSize = math.min(62, slotW - 8)
+	for i, item in slots do
 		local slot = UIKit.new("Frame", {
 			Name = "Slot" .. i,
 			Position = UDim2.fromOffset(x0 + (i - 1) * (slotW + plus), y),
@@ -1031,11 +1062,11 @@ Looks.Starter = function(holder, spec, w, h, m)
 		}, holder)
 		ShopFx.face(slot, { hex("#3a2a6a"), hex("#1e1440") }, 12, 3)
 		local at = UDim2.new(0.5, 0, 0, 40)
-		local pic: GuiObject? = if sheets[i]
-			then ShopFx.icon(slot, sheets[i], 62, { Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, ZIndex = 6 })
+		local pic: GuiObject? = if item.Sheet
+			then ShopFx.icon(slot, item.Sheet, picSize, { Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, ZIndex = 6 })
 			else nil
-		pic = pic or modelPicture(slot, models[i], models[i], 62, at, 6)
-		if i == 1 then
+		pic = pic or modelPicture(slot, item.Model, item.Model, picSize, at, 6)
+		if item.Idle then
 			idle(pic, true) -- (its golem lives a little)
 		end
 		ShopFx.text(slot, "x1", 14, {
@@ -1044,7 +1075,7 @@ Looks.Starter = function(holder, spec, w, h, m)
 			Size = UDim2.new(1, 0, 0, 18),
 			ZIndex = 8,
 		}, nil, 1)
-		local word = ShopFx.text(slot, words[i], 12, {
+		local word = ShopFx.text(slot, item.Word, 12, {
 			Name = "Word",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -3),
@@ -1052,11 +1083,11 @@ Looks.Starter = function(holder, spec, w, h, m)
 			ZIndex = 8,
 		}, nil, 1)
 		ShopFx.limit(word, 13, 8)
-		if i == 2 then
+		if item.Coins then
 			refs.Amount = word
 		end
-		if i < 3 then
-			ShopFx.text(holder, "+", 36, {
+		if i < n then
+			ShopFx.text(holder, "+", if n >= 4 then 28 else 36, {
 				Name = "Plus" .. i,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromOffset(x0 + i * slotW + (i - 1) * plus + math.floor(plus / 2), y + math.floor(slotH / 2)),
@@ -1116,11 +1147,12 @@ Looks.Coins = function(holder, spec, w, h, m)
 	refs.Title = name
 	refs.Picture = picture(holder, spec, 128, UDim2.new(0.5, 0, 0, math.floor(h * 0.47)), 5)
 	local chipY = h - 14 - (m.Button + 4) - 12 - 28
-	ShopFx.chip(holder, `{StoreView.duration(product.CoinSeconds or 0)} of income`, w - 28, 28, 15, {
+	local chip = ShopFx.chip(holder, StoreView.rateText(product.Key, 0), w - 28, 28, 15, {
 		Name = "Time",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, chipY),
 	})
+	refs.Rate = ShopFx.chipLabel(chip)
 	addPrice(refs, spec.Keys[1], Vector2.new(w - 28, m.Button + 4), "Green", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -14),
@@ -2802,6 +2834,10 @@ local function applyCoins(refs: Refs)
 		if amount then
 			local coins = MonetizationConfig.coinPackAmount(card.Key, income) or 0
 			ShopFx.setText(amount, "$" .. Format.big(coins))
+		end
+		local rate = card.Rate
+		if rate then
+			ShopFx.setText(rate, StoreView.rateText(card.Key, income))
 		end
 		if card.Spec.Look == "Coins" then
 			table.insert(packs, card.Key)

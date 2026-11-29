@@ -72,7 +72,7 @@ return function(T, Loader)
 		T.eq(capsule.Limited, "Dragonforge")
 		T.eq(capsule.LuckyFrom, "Legendary")
 		T.falsy(table.find(CapsuleConfig.Stall, capsule), "never at the stall or in the capsule panel")
-		local robux = { [1] = 99, [3] = 249, [10] = 799, [50] = 3499 }
+		local robux = { [1] = 79, [3] = 219, [10] = 699, [50] = 2999 } -- (owner 2026-11-29: a bit cheaper)
 		for count, price in robux do
 			local key = CapsuleConfig.product("Dragonforge", count)
 			local product = key and MonetizationConfig.get(key)

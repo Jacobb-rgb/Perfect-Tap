@@ -324,8 +324,11 @@ Medians of 120 players each, same seed, main at 75ecbd5 (no Acts bonus, no Start
 
 Inside the owner's rule (a paying player ~2-3x faster, target 1.6-2.5x for this pass alone):
 the pass halves the coin grind but not the time spent on non-coin gates, so it lands just
-under x2. It buys no story step and no mega machine. The Starter Pack (one Rare +10 % income
-golem and 20 minutes of income once) is a one-time head start of minutes, not a multiplier.
+under x2. It buys no story step and no mega machine. The Starter Pack (one +25 % income
+golem, 5,000,000 coins once and the Terra Forge Custom board, owner 2026-11-29) is a one-time
+head start, not a multiplier. Since 2026-11-29 the Forgemaster's Pass holds the 2x Money perk
+too (with podiums 4-5 and Night Shift): re-run this table for the pass; it likely lands near the
+top of the owner's 2-3x for a paying player.
 With the Acts income bonus (feature/acts, also outside the cap) the pass doubles that too:
 re-run this table on the Acts branch when it lands.
 

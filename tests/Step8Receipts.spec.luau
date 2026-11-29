@@ -686,29 +686,44 @@ return function(T, Loader)
 	---------------------------------------------------------------- the Perks passes
 
 	withWorld("Step 8: Perks passes grant on join and on purchase, idempotent, never consumed", function(w)
-		w.owned[w.ids.BigPass] = true
-		m.checkAll(w.player)
-		for _, perk in MonetizationConfig.Entries.BigPass.Perks do
-			T.eq(w.player.attrs["Perk_" .. perk], true, `{perk} from the big pass`)
-		end
-		T.eq(w.player.attrs.Perk_DoubleMoney, nil, "not the 2x Money pass's")
-		T.truthy(MonetizationService.passesChecked(w.player), "the load's checks are done")
-		local changes = w.changed
-		m.checkAll(w.player)
-		T.eq(w.changed, changes, "the next load changes nothing")
-		-- bought in game
+		-- bought in game (before the big pass: it gives 2x Money too since 2026-11-29)
 		m.purchaseFinished(w.player, w.ids.DoubleMoney, false)
 		T.eq(w.player.attrs.Perk_DoubleMoney, nil, "not bought: nothing")
 		m.purchaseFinished(w.player, w.ids.DoubleMoney, true)
 		T.eq(w.player.attrs.Perk_DoubleMoney, true, "bought: the perk")
-		changes = w.changed
+		local changes = w.changed
 		m.purchaseFinished(w.player, w.ids.DoubleMoney, true)
 		T.eq(w.changed, changes, "a second signal changes nothing")
-		-- never consumed: still there after many loads and receipts
+		-- the big pass on a load: all its perks, 2x Money among them (owner 2026-11-29)
+		T.truthy(table.find(MonetizationConfig.Entries.BigPass.Perks, MonetizationConfig.MoneyPassPerk), "the big pass gives 2x Money")
+		w.owned[w.ids.BigPass] = true
 		w.owned[w.ids.DoubleMoney] = true
+		m.checkAll(w.player)
+		for _, perk in MonetizationConfig.Entries.BigPass.Perks do
+			T.eq(w.player.attrs["Perk_" .. perk], true, `{perk} from the big pass`)
+		end
+		T.truthy(MonetizationService.passesChecked(w.player), "the load's checks are done")
+		changes = w.changed
+		m.checkAll(w.player)
+		T.eq(w.changed, changes, "the next load changes nothing")
+		-- never consumed: still there after many loads and receipts
 		m.checkAll(w.player)
 		T.eq(w.player.attrs.Perk_DoubleMoney, true, "kept")
 		T.eq(w.player.attrs.Perk_Podiums, true, "kept")
+	end)
+
+	withWorld("Step 8: the big pass alone gives 2x Money; a refund of either pass keeps it while the other is owned", function(w)
+		w.owned[w.ids.BigPass] = true
+		m.checkAll(w.player)
+		T.eq(w.player.attrs.Perk_DoubleMoney, true, "2x Money from the big pass alone")
+		w.owned[w.ids.DoubleMoney] = true
+		m.checkAll(w.player)
+		w.owned[w.ids.DoubleMoney] = false
+		m.checkAll(w.player)
+		T.eq(w.player.attrs.Perk_DoubleMoney, true, "the 2x Money pass refunded: the big pass still gives it")
+		w.owned[w.ids.BigPass] = false
+		m.checkAll(w.player)
+		T.eq(w.player.attrs.Perk_DoubleMoney, nil, "gone with both passes")
 	end)
 
 	withWorld("Step 8: a refunded Perks pass takes back only the perks no other owned pass gives", function(w)
@@ -1032,7 +1047,9 @@ return function(T, Loader)
 		local entry = MonetizationConfig.Products.StarterPack
 		local coins = w.data.Coins
 		local each = MonetizationConfig.coinPackAmount("StarterPack", 0)
-		T.eq(each, 15000, "no income: the minimum")
+		T.eq(each, 5000000, "a fixed 5,000,000 (owner 2026-11-29)")
+		T.eq(MonetizationConfig.coinPackAmount("StarterPack", 1e6), 5000000, "whatever the income")
+		T.falsy(w.data.Hoverboards and w.data.Hoverboards.Owned and w.data.Hoverboards.Owned[entry.Board], "no board yet")
 		T.truthy(StarterPackService.offerOpen(w.data), "a new save: the offer is open")
 		T.eq(StarterPackService.promptState(w.data), "Open", "sold")
 		receiptRules(w, "StarterPack", function()
@@ -1050,6 +1067,11 @@ return function(T, Loader)
 		end
 		T.eq(porters, 2, "the fixed Rare golem, once per receipt")
 		T.truthy(#w.data.Golems.Equipped >= 1, "equipped into a free slot")
+		-- the hoverboard: a coin board, owned (the second receipt found it owned and still granted the rest)
+		T.truthy(entry.Board ~= nil, "the pack gives a hoverboard")
+		T.eq(w.data.Hoverboards.Owned[entry.Board], true, "the board is owned")
+		T.eq(w.data.Hoverboards.Equipped, entry.Board, "and ridden next (the fastest owned)")
+		T.eq(w.data.Hoverboards.Passes[entry.Board], nil, "a gift, not the pass's: a pass refund never takes it")
 		T.eq(w.data.PaidCoins, 2 * each, "the bought coins are counted")
 		T.falsy(StarterPackService.offerOpen(w.data), "bought: the offer is closed")
 		T.eq(StarterPackService.promptState(w.data), "Owned", "never prompted again")
@@ -1092,6 +1114,9 @@ return function(T, Loader)
 		local ArtifactConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.ArtifactConfig")
 		local entry = MonetizationConfig.Products.StarterPack
 		T.truthy(ArtifactConfig.PodiumSkins[entry.PodiumSkin] ~= nil, "its podium skin exists")
+		local HoverboardData = Loader.requirePath("ReplicatedStorage.Shared.Config.HoverboardData")
+		local board = HoverboardData.get(entry.Board)
+		T.truthy(board and board.Id == "TerraForgeCustom", "its hoverboard: the Terra Forge Custom (owner 2026-11-29)")
 		T.eq(DataTemplate.StarterPack.BoughtAt, 0, "template: not bought")
 		T.eq(DataTemplate.StarterPack.Count, 0, "template: no receipts")
 		T.falsy(entry.PaidRandom or entry.Capsule or entry.Boost, "nothing random in it")

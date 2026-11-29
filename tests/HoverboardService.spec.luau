@@ -375,4 +375,29 @@ return function(T, Loader)
 		w.data.Coins = 1e12
 		T.eq(w.act({ Action = "Buy", Board = "TerraForgeCustom" }).Reason, "Robux", "only through the pass")
 	end)
+
+	withWorld("hoverboards: the Starter Pack's gift board stays forever, even after the pass's refund", function(w)
+		local MonetizationConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.MonetizationConfig")
+		local pack = MonetizationConfig.Products.StarterPack
+		local entry = MonetizationConfig.Products.HoverboardCustom
+		T.eq(pack.Board, entry.BoardId, "the pack gives the pass's board (owner 2026-11-29)")
+		w.data.StarterPack = { BoughtAt = 1764000000, Count = 1 }
+		T.truthy(HoverboardService.giftBoard(w.player, w.data, pack.Board), "the gift: new")
+		T.falsy(HoverboardService.giftBoard(w.player, w.data, pack.Board), "a second gift: nothing new")
+		T.eq(w.data.Hoverboards.Owned[pack.Board], true, "owned")
+		T.eq(w.data.Hoverboards.Passes[pack.Board], nil, "no pass mark")
+		T.eq(w.data.Hoverboards.Equipped, pack.Board, "the fastest: equipped")
+		-- the player buys the pass too, then it is refunded: the gift stays
+		h.grant(w.player, w.data, entry)
+		T.eq(w.data.Hoverboards.Passes[pack.Board], true, "the pass holds it now")
+		T.truthy(h.revoke(w.player, w.data, entry), "refund: the pass's mark goes")
+		T.eq(w.data.Hoverboards.Owned[pack.Board], true, "the Starter Pack's board stays")
+		T.eq(w.data.Hoverboards.Passes[pack.Board], nil, "no pass mark left")
+		-- without the Starter Pack the refund takes it back as before
+		w.data.StarterPack = { BoughtAt = 0, Count = 0 }
+		h.grant(w.player, w.data, entry)
+		T.truthy(h.revoke(w.player, w.data, entry), "refund")
+		T.eq(w.data.Hoverboards.Owned[pack.Board], nil, "no Starter Pack: the pass board left")
+		T.falsy(HoverboardService.giftBoard(w.player, w.data, "NoSuchBoard"), "an unknown board: nothing")
+	end)
 end

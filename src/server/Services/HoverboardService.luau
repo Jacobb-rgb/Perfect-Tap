@@ -382,6 +382,27 @@ local function onAction(player: Player, arg: any): (boolean, Reason)
 	return ok, reason
 end
 
+-- Gives a board as a gift (the Starter Pack's, StarterPackService; owner 2026-11-29: the
+-- Terra Forge Custom, the pass's board): owned forever like a bought one (kept through
+-- rebirths), no Passes mark, so a pass revoke never takes it (revokeBoard keeps a Starter
+-- Pack buyer's). Equipped when it beats the equipped one. No yield; the caller saves. True
+-- when the board is new (false: unknown or owned already).
+function HoverboardService.giftBoard(player: Player, data: { [string]: any }, boardId: any): boolean
+	local board = HoverboardData.get(boardId)
+	if not board then
+		return false
+	end
+	local record = HoverboardService.record(data)
+	if record.Owned[board.Id] then
+		return false
+	end
+	give(record, board)
+	if riding[player] and record.Equipped ~= "" and riding[player] ~= record.Equipped then
+		setRide(player, record.Equipped)
+	end
+	return true
+end
+
 ---------------------------------------------------------------- Robux boards
 
 -- Pass handler "Hoverboard" grant: owns the pass's board (idempotent: runs on every load).
@@ -409,6 +430,14 @@ local function grantBoard(player: Player, data: { [string]: any }, entry: Moneti
 	return true
 end
 
+-- Did the Starter Pack this save bought give this board? (then no pass revoke takes it)
+local function starterGave(data: { [string]: any }, boardId: string): boolean
+	local pack = MonetizationConfig.Products.StarterPack
+	local record = data.StarterPack
+	local bought = type(record) == "table" and type(record.BoughtAt) == "number" and record.BoughtAt > 0
+	return bought and pack ~= nil and pack.Board == boardId
+end
+
 -- Pass handler "Hoverboard" revoke: Roblox says the pass isn't owned (a refund). Takes back
 -- only a board this pass gave; unequips it and gets you off it. True when the save changed.
 local function revokeBoard(player: Player, data: { [string]: any }, entry: MonetizationConfig.Entry): boolean
@@ -421,6 +450,9 @@ local function revokeBoard(player: Player, data: { [string]: any }, entry: Monet
 		return false
 	end
 	record.Passes[board.Id] = nil
+	if starterGave(data, board.Id) then
+		return true -- (the Starter Pack gave it too: it stays, only the pass's mark goes)
+	end
 	record.Owned[board.Id] = nil
 	if record.Equipped == board.Id then
 		record.Equipped = ""

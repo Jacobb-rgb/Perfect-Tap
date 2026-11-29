@@ -62,10 +62,12 @@ function StarterPackView.build(): Refs
 		ZIndex = 5,
 	})
 	local lines: { string } = if spec and spec.Lines then spec.Lines else {}
+	-- (four lines since 2026-11-29: a little closer, so the offer line keeps clear of the buttons)
+	local step = if #lines >= 4 then 28 else 30
 	for i, line in lines do
 		Pop.text(body, "+ " .. line, 19, {
 			Name = "Line" .. i,
-			Position = UDim2.fromOffset(250, 24 + i * 30),
+			Position = UDim2.fromOffset(250, 20 + i * step),
 			Size = UDim2.fromOffset(296, 26),
 			TextColor3 = Color3.fromRGB(255, 248, 200),
 			TextScaled = true,
@@ -75,7 +77,7 @@ function StarterPackView.build(): Refs
 	end
 	local left = Pop.text(body, StarterPackView.OfferText, 15, {
 		Name = "Left",
-		Position = UDim2.fromOffset(250, 34 + (#lines + 1) * 30),
+		Position = UDim2.fromOffset(250, 28 + (#lines + 1) * step),
 		Size = UDim2.fromOffset(296, 22),
 		TextColor3 = Color3.fromRGB(150, 255, 220),
 		TextScaled = true,

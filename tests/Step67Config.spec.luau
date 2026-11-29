@@ -1586,10 +1586,10 @@ return function(T, Loader)
 
 	T.test("Step67: every Robux item is a placeholder and never live", function()
 		local required = {
-			BigPass = 560,
+			BigPass = 600,
 			Podiums = 100,
 			OfflineExtension = 99,
-			RoyalCapsule1 = 49,
+			RoyalCapsule1 = 39,
 			EnchantHeartfire = 20,
 			EnchantStarbreaker = 20,
 		}
@@ -2189,8 +2189,9 @@ return function(T, Loader)
 		T.near(Bonuses.carryWalkSpeed(stats, 12), Bonuses.walkSpeed(stats) - 3, EPS)
 		T.truthy(Bonuses.carryWalkSpeed(stats, 12) > 16)
 		-- income: one total for EconomyService (the per-source numbers are for breakdowns)
-		T.near(Bonuses.incomePct(p), 0.1 * bond, EPS, "Gilded Porter income")
-		T.near((Bonuses.source(p, "Golems") :: any).IncomePct, 0.1 * bond, EPS)
+		local porter = GolemConfig.ById.GildedPorter.Bonus.Value
+		T.near(Bonuses.incomePct(p), porter * bond, EPS, "Gilded Porter income")
+		T.near((Bonuses.source(p, "Golems") :: any).IncomePct, porter * bond, EPS)
 		T.eq((Bonuses.source(p, "Gear") :: any).IncomePct, 0)
 		T.eq(Bonuses.source(p, "Missing"), nil)
 		EconomyService._test.reset()
@@ -2200,7 +2201,7 @@ return function(T, Loader)
 			return GolemConfig.stats(save.Golems, bond - 1)
 		end)
 		T.eq(EconomyService._test.bonusCount(), 1, "added once, whatever registers")
-		T.near(EconomyService.incomeMultiplier(p), 1 + 0.1 * bond, EPS, "counted exactly once")
+		T.near(EconomyService.incomeMultiplier(p), 1 + porter * bond, EPS, "counted exactly once")
 		EconomyService._test.reset()
 		Bonuses.attachIncome()
 		-- boosts run out
