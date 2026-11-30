@@ -1,0 +1,669 @@
+{
+ "all_PebbleGolem": {
+  "scene": "golem_cartoon",
+  "position": [
+   -27.005,
+   3.556,
+   -8.351
+  ],
+  "target": [
+   -24.5,
+   1.719209409900941,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_CopperTinker": {
+  "scene": "golem_cartoon",
+  "position": [
+   -19.89,
+   3.186,
+   -7.967
+  ],
+  "target": [
+   -17.5,
+   1.4332466125488281,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_CobaltDiver": {
+  "scene": "golem_cartoon",
+  "position": [
+   -13.121,
+   3.72,
+   -8.736
+  ],
+  "target": [
+   -10.5,
+   1.7984962463378906,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_CoalChomper": {
+  "scene": "golem_cartoon",
+  "position": [
+   -6.269,
+   3.931,
+   -9.23
+  ],
+  "target": [
+   -3.5,
+   1.9003715515136719,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_JadeGardener": {
+  "scene": "golem_cartoon",
+  "position": [
+   1.033,
+   3.502,
+   -8.222
+  ],
+  "target": [
+   3.5,
+   1.6928242235444486,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_AmethystAcolyte": {
+  "scene": "golem_cartoon",
+  "position": [
+   7.928,
+   3.651,
+   -8.573
+  ],
+  "target": [
+   10.5,
+   1.7649648996302858,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_QuartzSprite": {
+  "scene": "golem_cartoon",
+  "position": [
+   15.11,
+   3.294,
+   -7.967
+  ],
+  "target": [
+   17.5,
+   1.5412541498662904,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_SapphireSage": {
+  "scene": "golem_cartoon",
+  "position": [
+   21.741,
+   3.917,
+   -9.197
+  ],
+  "target": [
+   24.5,
+   1.8934504768112674,
+   0.0
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_DiamondDuke": {
+  "scene": "golem_cartoon",
+  "position": [
+   -27.667,
+   4.496,
+   -0.756
+  ],
+  "target": [
+   -24.5,
+   2.1733620218327268,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_SilverSquire": {
+  "scene": "golem_cartoon",
+  "position": [
+   -20.158,
+   3.773,
+   0.94
+  ],
+  "target": [
+   -17.5,
+   1.8240987959434278,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_RoseKnight": {
+  "scene": "golem_cartoon",
+  "position": [
+   -13.074,
+   3.655,
+   1.219
+  ],
+  "target": [
+   -10.5,
+   1.7666749180061743,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_MoonstoneOracle": {
+  "scene": "golem_cartoon",
+  "position": [
+   -6.329,
+   4.017,
+   0.369
+  ],
+  "target": [
+   -3.5,
+   1.9417359377257526,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_StormTitan": {
+  "scene": "golem_cartoon",
+  "position": [
+   0.311,
+   4.527,
+   -0.829
+  ],
+  "target": [
+   3.5,
+   2.1882999039115383,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_CelestialSovereign": {
+  "scene": "golem_cartoon",
+  "position": [
+   6.682,
+   5.42,
+   -2.926
+  ],
+  "target": [
+   10.5,
+   2.6199836991378107,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_TinTumbler": {
+  "scene": "golem_cartoon",
+  "position": [
+   15.045,
+   3.486,
+   1.616
+  ],
+  "target": [
+   17.5,
+   1.68499755859375,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_EmberImp": {
+  "scene": "golem_cartoon",
+  "position": [
+   21.771,
+   3.874,
+   0.703
+  ],
+  "target": [
+   24.5,
+   1.8729916145093737,
+   9.799999999999999
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_GildedPorter": {
+  "scene": "golem_cartoon",
+  "position": [
+   -27.089,
+   3.675,
+   10.971
+  ],
+  "target": [
+   -24.5,
+   1.7765007019042969,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_HeartstoneColossus": {
+  "scene": "golem_cartoon",
+  "position": [
+   -20.789,
+   4.668,
+   8.638
+  ],
+  "target": [
+   -17.5,
+   2.256797766685486,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_CinderWhelp": {
+  "scene": "golem_cartoon",
+  "position": [
+   -13.28,
+   3.946,
+   10.334
+  ],
+  "target": [
+   -10.5,
+   1.9075837934506126,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_EmberHatchling": {
+  "scene": "golem_cartoon",
+  "position": [
+   -6.233,
+   3.88,
+   10.49
+  ],
+  "target": [
+   -3.5,
+   1.8754959106445312,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_ScaleKnight": {
+  "scene": "golem_cartoon",
+  "position": [
+   0.576,
+   4.151,
+   9.852
+  ],
+  "target": [
+   3.5,
+   2.0069044181145728,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_Flamewing": {
+  "scene": "golem_cartoon",
+  "position": [
+   7.792,
+   3.844,
+   10.574
+  ],
+  "target": [
+   10.5,
+   1.858224882162176,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_MagmaWyvern": {
+  "scene": "golem_cartoon",
+  "position": [
+   14.355,
+   4.464,
+   9.118
+  ],
+  "target": [
+   17.5,
+   2.1579966334137137,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_DragonKing": {
+  "scene": "golem_cartoon",
+  "position": [
+   20.666,
+   5.443,
+   6.818
+  ],
+  "target": [
+   24.5,
+   2.631460931291804,
+   19.599999999999998
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_SkySprite": {
+  "scene": "golem_cartoon",
+  "position": [
+   -27.327,
+   4.014,
+   19.976
+  ],
+  "target": [
+   -24.5,
+   1.9402249629492871,
+   29.4
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_StormSentinel": {
+  "scene": "golem_cartoon",
+  "position": [
+   -20.813,
+   4.702,
+   18.358
+  ],
+  "target": [
+   -17.5,
+   2.2732777630770578,
+   29.4
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_AetherKing": {
+  "scene": "golem_cartoon",
+  "position": [
+   -14.391,
+   5.524,
+   16.429
+  ],
+  "target": [
+   -10.5,
+   2.6704407691955567,
+   29.4
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_SkyTitan": {
+  "scene": "golem_cartoon",
+  "position": [
+   -14.516,
+   15.638,
+   -7.32
+  ],
+  "target": [
+   -3.5,
+   7.559960037679412,
+   29.4
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ },
+ "all_CloudColossus": {
+  "scene": "golem_cartoon",
+  "position": [
+   -7.556,
+   15.695,
+   -7.454
+  ],
+  "target": [
+   3.5,
+   7.587524318695069,
+   29.4
+  ],
+  "fov": 30,
+  "width": 600,
+  "height": 680,
+  "preset": "Surface",
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ],
+  "shadowExtent": 30
+ }
+}

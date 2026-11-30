@@ -149,7 +149,8 @@ function GolemGait.named(name: string, p: Vector3): string?
 		return if p.X < 0 then "LegL" else "LegR"
 	elseif family == "Arm" or family == "Fist" then
 		return if p.X < 0 then "ArmL" else "ArmR"
-	elseif family == "Head" then
+	elseif family == "Head" or string.match(name, "^HeadToon") then
+		-- (the cartoon look's lid, shine and seam: GolemBuilder.toon)
 		return "Head"
 	end
 	for _, prefix in GolemGait.BodyNames do

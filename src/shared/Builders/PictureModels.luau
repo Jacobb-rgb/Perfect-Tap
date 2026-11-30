@@ -18,6 +18,9 @@
 	  podium            a podium with a gold ore on top
 
 	`from` is the camera's direction for the picture (the models face -Z).
+	opts.Toon = false: a golem in the classic textured look instead of the
+	cartoon one (GolemBuilder opts.Toon; the shop stickers' export draws its
+	own cartoon from the classic materials).
 	Pure: only creates Instances (the previews run it too).
 ]]
 
@@ -147,14 +150,14 @@ function PictureModels.cart(): Model
 	return m
 end
 
-function PictureModels.build(name: string): (Model?, Vector3)
+function PictureModels.build(name: string, opts: { Toon: boolean? }?): (Model?, Vector3)
 	if string.sub(name, 1, 5) == "cash_" then
 		return CashBuilder.picture(name), FRONT
 	elseif string.sub(name, 1, 8) == "capsule_" then
 		local ok, made = pcall(GolemBuilder.capsule, string.sub(name, 9))
 		return if ok then made else nil, Vector3.new(-0.35, 0.3, -1)
 	elseif string.sub(name, 1, 6) == "golem_" then
-		local ok, made = pcall(GolemBuilder.build, string.sub(name, 7))
+		local ok, made = pcall(GolemBuilder.build, string.sub(name, 7), nil, { Toon = not (opts and opts.Toon == false) })
 		return if ok then made else nil, Vector3.new(-0.3, 0.22, -1)
 	elseif name == "train" then
 		local ok, made = pcall(TrainBuilder.locomotive, Color3.fromRGB(226, 72, 60))

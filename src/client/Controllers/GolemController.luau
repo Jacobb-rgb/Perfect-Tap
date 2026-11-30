@@ -827,6 +827,9 @@ local function followersFolder(): Folder
 	local made = Instance.new("Folder")
 	made.Name = "GolemFollowers"
 	made.Parent = Workspace
+	-- the cartoon look's navy outline round every follower: ONE Highlight for them all
+	-- (Roblox draws at most 31 at a time)
+	GolemBuilder.outline(made)
 	folder = made
 	return made
 end

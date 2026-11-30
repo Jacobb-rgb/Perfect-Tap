@@ -48,6 +48,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleTheme = require(Shared.Config.BubbleTheme)
 local GolemEmotes = require(Shared.Moves.GolemEmotes)
+local GolemBuilder = require(Shared.Builders.GolemBuilder)
 local GolemKeeper = require(Shared.Builders.GolemKeeper)
 local Net = require(Shared.Net)
 local ShopkeeperConfig = require(Shared.Config.ShopkeeperConfig)
@@ -95,6 +96,8 @@ local function container(): Folder
 	local f = Instance.new("Folder")
 	f.Name = "Shopkeepers"
 	f.Parent = Workspace
+	-- the cartoon look's navy outline round every shopkeeper golem: one Highlight for them all
+	GolemBuilder.outline(f)
 	folder = f
 	return f
 end

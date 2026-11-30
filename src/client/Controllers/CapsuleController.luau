@@ -836,6 +836,9 @@ end
 -- A golem's model for the stage: its height, the pivot's height over its feet.
 local function golemModel(kind: string): (Model, number, number)
 	local model = GolemBuilder.build(kind)
+	-- the cartoon look's navy outline (one per golem: an opening shows at most
+	-- CapsuleView.StageTags = 10, well under Roblox's 31 Highlights; HatchStage fades it)
+	GolemBuilder.outline(model)
 	local height = (model:GetAttribute("Height") :: number?) or 3
 	local rootHeight = (model:GetAttribute("RootHeight") :: number?) or 1
 	return model, height, rootHeight

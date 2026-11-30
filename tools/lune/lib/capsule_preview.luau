@@ -197,6 +197,11 @@ function Preview.buildWorld(Loader: any, workspace: any)
 	local folder = roblox.Instance.new("Folder")
 	folder.Name = "CapsulePreview"
 	folder.Parent = workspace
+	-- the followers in their own folder under the cartoon look's outline, as GolemController has them
+	local followers = roblox.Instance.new("Folder")
+	followers.Name = "GolemFollowers"
+	followers.Parent = workspace
+	GolemBuilder.outline(followers)
 	local ground = pedestal.Y - 0.25
 	-- a forgekeeper in front of the big capsule (a little aside), looking at it
 	local side = front:Cross(Vector3.new(0, 1, 0)).Unit
@@ -207,7 +212,7 @@ function Preview.buildWorld(Loader: any, workspace: any)
 		local slot = Preview.Slots[i]
 		-- standing followers look around (GolemController.LookAround): here back toward the plaza
 		local golemFeet = feet * CF.new(slot.X, 0, slot.Z) * CF.Angles(0, ({ 2.2, -2.0, 2.6 })[i], 0)
-		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = folder
+		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = followers
 	end
 	-- another forgekeeper walking by, two followers mid-hop
 	local walker = pedestal + front * 14 - side * 7
@@ -222,7 +227,7 @@ function Preview.buildWorld(Loader: any, workspace: any)
 		local slot = Preview.Slots[i]
 		local hop = if i == 1 then 0.45 else 0.15
 		local golemFeet = walkFeet * CF.new(slot.X, hop, slot.Z) * CF.Angles(-0.12, 0, (if i == 1 then 0.07 else -0.06))
-		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = folder
+		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = followers
 	end
 end
 

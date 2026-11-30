@@ -367,7 +367,8 @@ end
 local function dragon(parent: Instance, feet: CFrame): Model
 	-- (GolemBuilder fronts are their LookVector: turn the feet to face +Z, the spawn)
 	local base = CFrame.lookAt(feet.Position, feet.Position + Vector3.new(0, 0, 1))
-	local golem = GolemBuilder.build(GoldenStatue.Golem, base, { Size = GoldenStatue.Size })
+	-- (the classic look: a gold casting, not the pets' cartoon look; the map stays as baked)
+	local golem = GolemBuilder.build(GoldenStatue.Golem, base, { Size = GoldenStatue.Size, Toon = false })
 	golem.Name = "GoldenDragon"
 	for _, key in { "Golem", "RootHeight", "Height", "Hover" } do
 		golem:SetAttribute(key, nil)
