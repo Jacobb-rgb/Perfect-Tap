@@ -19,9 +19,9 @@
 	  Blaster    the next blaster level (the band of the player's level)
 	  Star       a STAR blaster: the live gun, its power, "Opens at rebirth N"
 	  Egg        Royal eggs x1 / x3 / x5 / x10 (odds first)
-	  ServerLuck x2 ore luck for the whole server
+	  ServerLuck ore luck for the whole server: x2 / x3 / x5 / x6 tiles (Options: 30 min / 1 hour each)
 	  Wheel      Spin & Win spins (Options: 1 / 5 / 10)
-	  Luck       Triple / Hexa Lucky (Options: 15 min / 1 hour)
+	  Luck       Triple / Hexa Lucky Forever (a game pass each, owner 2026-11-29)
 	  Enchant    a Mythic enchant's game pass
 	  MoneyWide  the 2x Money pass as a wide band (the Cash tab)
 	A card with several Keys shows the first that fits the player (the
@@ -321,9 +321,20 @@ StoreConfig.Cards = {
 		Gold = true,
 	}),
 	---------------------------------------------------------------- BOOSTS
+	-- (owner 2026-11-29: four coloured tiles, x2 / x3 / x5 / x6, each for 30 min or 1 hour)
 	card({
 		Id = "ServerLuck",
-		Keys = { "ServerLuck15" },
+		Keys = { "ServerLuck2x30" },
+		Options = {
+			"ServerLuck2x30",
+			"ServerLuck2x60",
+			"ServerLuck3x30",
+			"ServerLuck3x60",
+			"ServerLuck5x30",
+			"ServerLuck5x60",
+			"ServerLuck6x30",
+			"ServerLuck6x60",
+		},
 		Look = "ServerLuck",
 		Paint = "Green",
 		Icon = "luck_server",
@@ -331,7 +342,7 @@ StoreConfig.Cards = {
 		Sheet = "clover",
 		Section = "Boosts",
 		Row = 1,
-		Span = 1.9,
+		Span = 2.1,
 		Title = "Server Luck",
 	}),
 	card({
@@ -346,10 +357,10 @@ StoreConfig.Cards = {
 		Row = 1,
 		Title = "Wheel Spins",
 	}),
+	-- (owner 2026-11-29: the luck passes, bought once and kept forever)
 	card({
-		Id = "TripleLucky15",
-		Keys = { "TripleLucky15" },
-		Options = { "TripleLucky15", "TripleLucky60" },
+		Id = "TripleLucky",
+		Keys = { "TripleLuckyForever" },
 		Look = "Luck",
 		Paint = "Teal",
 		Icon = "clover",
@@ -359,12 +370,11 @@ StoreConfig.Cards = {
 		Row = 2,
 		Title = "Triple Lucky",
 		Big = "x3",
-		Short = "Rarer golems from eggs",
+		Short = "Rarer golems from eggs, forever",
 	}),
 	card({
-		Id = "HexaLucky15",
-		Keys = { "HexaLucky15" },
-		Options = { "HexaLucky15", "HexaLucky60" },
+		Id = "HexaLucky",
+		Keys = { "HexaLuckyForever" },
 		Look = "Luck",
 		Paint = "Blue",
 		Icon = "item_Clean_Diamond",
@@ -373,8 +383,8 @@ StoreConfig.Cards = {
 		Section = "Boosts",
 		Row = 2,
 		Title = "Hexa Lucky",
-		Big = "x2.5",
-		Short = "Rarer ores while you mine",
+		Big = "x8",
+		Short = "Rarer ores while you mine, forever",
 	}),
 	card({
 		Id = "Heartfire",

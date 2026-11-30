@@ -293,6 +293,12 @@ end
 ---------------------------------------------------------------- requests
 
 -- BoostAction "BuyCoins" { Id }.
+-- Does the player own the forever pass of this boost kind (BoostConfig.Passes)?
+function BoostService.ownsPass(player: Player, kindId: string): boolean
+	local pass = BoostConfig.Passes[kindId]
+	return pass ~= nil and Perks.has(player, pass.Perk)
+end
+
 local function buyCoins(player: Player, id: string)
 	local offer = BoostConfig.OfferById[id]
 	if not offer or offer.Product ~= nil or not DataService.get(player) then
@@ -301,6 +307,11 @@ local function buyCoins(player: Player, id: string)
 	end
 	if BoostService.comingSoon(offer.Boost) then
 		answer(player, "BuyCoins", false, "ComingSoon", id)
+		return
+	end
+	if BoostService.ownsPass(player, offer.Boost) then
+		-- (its forever pass already gives the most of this luck: coins would buy nothing)
+		answer(player, "BuyCoins", false, "Forever", id)
 		return
 	end
 	-- the policy (may yield) is read before the quote / spend / write step
@@ -421,6 +432,15 @@ function BoostService.init()
 	-- under the same name: counted once)
 	Bonuses.register("Boosts", function(_player, data, now)
 		return BoostConfig.stats(data.Boosts, now)
+	end)
+	-- the forever luck passes (owner 2026-11-29): their perks' luck while owned
+	Bonuses.register("LuckPasses", function(player)
+		if player == nil then
+			return {}
+		end
+		return BoostConfig.passStats(function(perk: string): boolean
+			return Perks.has(player, perk)
+		end)
 	end)
 	DataService.onChanged(plan)
 	DataService.onLoaded(function(player: Player)

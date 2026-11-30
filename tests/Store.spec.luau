@@ -41,7 +41,10 @@ return function(T, Loader)
 				"CoinsHuge",
 				"CoinsMega",
 				"RoyalCapsule5",
-				"ServerLuck15",
+				"ServerLuck2x30",
+				"ServerLuck6x60",
+				"TripleLuckyForever",
+				"HexaLuckyForever",
 				"BlasterNextA",
 				"BlasterNextD",
 			}
@@ -116,11 +119,16 @@ return function(T, Loader)
 				"CoinsLarge",
 				"CoinsHuge",
 				"CoinsMega",
-				"TripleLucky15",
-				"TripleLucky60",
-				"HexaLucky15",
-				"HexaLucky60",
-				"ServerLuck15",
+				"TripleLuckyForever",
+				"HexaLuckyForever",
+				"ServerLuck2x30",
+				"ServerLuck2x60",
+				"ServerLuck3x30",
+				"ServerLuck3x60",
+				"ServerLuck5x30",
+				"ServerLuck5x60",
+				"ServerLuck6x30",
+				"ServerLuck6x60",
 				"WheelSpins1",
 				"WheelSpins5",
 				"WheelSpins10",
@@ -174,7 +182,7 @@ return function(T, Loader)
 		T.truthy(buttons >= #StoreConfig.Cards, "a price button on every card")
 		T.truthy(StoreView.needsOdds(StoreConfig.ById.BigPass, "BigPass"), "the pass: the Grotto odds first")
 		T.falsy(StoreView.needsOdds(StoreConfig.ById.Podiums, "Podiums"), "a plain pass: no odds panel")
-		for _, key in { "WheelSpins1", "WheelSpins5", "WheelSpins10", "TripleLucky60", "HexaLucky60", "ServerLuck15", "EnchantStarbreaker" } do
+		for _, key in { "WheelSpins1", "WheelSpins5", "WheelSpins10", "TripleLuckyForever", "HexaLuckyForever", "ServerLuck6x60", "EnchantStarbreaker" } do
 			T.truthy(MonetizationConfig.Products[key].PaidRandom, key .. " is a paid random item")
 		end
 		-- the limited banner's buttons too
@@ -380,7 +388,7 @@ return function(T, Loader)
 		local StoreView = ui("StoreView")
 		T.eq(StoreView.bestValue({ "RoyalCapsule1", "RoyalCapsule3", "RoyalCapsule5", "RoyalCapsule10" }), "RoyalCapsule10")
 		T.eq(StoreView.bestValue({ "WheelSpins1", "WheelSpins5", "WheelSpins10" }), "WheelSpins10")
-		T.eq(StoreView.bestValue({ "TripleLucky15", "TripleLucky60" }), "TripleLucky60")
+		T.eq(StoreView.bestValue({ "ServerLuck5x30", "ServerLuck5x60" }), "ServerLuck5x60", "an hour costs less a minute")
 		T.eq(
 			StoreView.bestValue({ "DragonforgeCapsule1", "DragonforgeCapsule3", "DragonforgeCapsule10", "DragonforgeCapsule50" }),
 			"DragonforgeCapsule50"
@@ -485,8 +493,6 @@ return function(T, Loader)
 		T.eq(w.answers[#w.answers].Status, "Unknown", "an unknown key")
 		StoreService.buy(w.player, "RoyalCapsule5")
 		T.eq(w.answers[#w.answers].Status, "Unknown", "capsules go through CapsuleAction")
-		StoreService.buy(w.player, "HexaLucky15")
-		T.eq(w.answers[#w.answers].Status, "Unknown", "boosts go through BoostAction")
 		StoreService.buy(w.player, "WheelSpins10")
 		T.eq(w.answers[#w.answers].Status, "Unknown", "spins go through WheelAction (its Full rules)")
 		T.eq(#w.prompts, 0, "nothing prompted for those")
@@ -501,12 +507,15 @@ return function(T, Loader)
 		T.truthy(w.prompts[#w.prompts].Full, "the top level: Full")
 		StoreService.buy(w.player, "CoinsMega")
 		T.eq(w.prompts[#w.prompts].Key, "CoinsMega", "a coin pack is prompted")
+		-- (owner 2026-11-29) the luck passes are prompted like every pass
+		StoreService.buy(w.player, "HexaLuckyForever")
+		T.eq(w.prompts[#w.prompts].Key, "HexaLuckyForever", "the Hexa Lucky pass is prompted")
 		w.owned = { BigPass = true }
 		StoreService.buy(w.player, "BigPass")
 		T.truthy(w.prompts[#w.prompts].Owned, "an owned pass: Owned")
 		StoreService.buy(w.player, "Podiums")
 		T.falsy(w.prompts[#w.prompts].Owned, "not owned")
-		StoreService.buy(w.player, "ServerLuck15")
+		StoreService.buy(w.player, "ServerLuck5x30")
 		T.falsy(w.prompts[#w.prompts].Full, "Server Luck has room")
 	end)
 
@@ -535,25 +544,47 @@ return function(T, Loader)
 		end)
 		ServerBoostService.init() -- the "ServerBoost" handler and the "ServerLuck" Bonuses provider
 		local ok, err = pcall(function()
-			local entry = MonetizationConfig.get("ServerLuck15")
+			-- (owner 2026-11-29) four tiers, x2 / x3 / x5 / x6, each for 30 minutes or 1 hour
+			T.eq(table.concat(ServerBoostService.Tiers, ","), "2,3,5,6")
+			local x2 = MonetizationConfig.get("ServerLuck2x30") :: any
+			local x5 = MonetizationConfig.get("ServerLuck5x60") :: any
+			T.eq(x2.Mult, 2)
+			T.eq(x2.Seconds, 1800, "30 minutes")
+			T.eq(x5.Mult, 5)
+			T.eq(x5.Seconds, 3600, "1 hour")
 			local buyer = { DisplayName = "Kuba" }
-			T.truthy(ServerBoostService._test.grant(buyer, {}, entry), "granted")
-			T.eq(ServerBoostService.left(), 900, "15 minutes")
+			T.truthy(ServerBoostService._test.grant(buyer, {}, x2), "granted")
+			T.eq(ServerBoostService.activeMult(), 2, "x2 runs")
+			T.eq(ServerBoostService.left(), 1800, "30 minutes")
 			T.truthy(string.find(notes[#notes].Text, "Kuba", 1, true) ~= nil, "everyone hears who bought it")
-			ServerBoostService._test.grant(buyer, {}, entry)
-			T.eq(ServerBoostService.left(), 1800, "stacks")
-			T.truthy(ServerBoostService.full(ServerBoostService.MaxSeconds), "a buy past the cap is Full")
-			for _ = 1, 40 do
-				ServerBoostService.extend(900, nil)
-			end
-			T.eq(ServerBoostService.left(), ServerBoostService.MaxSeconds, "capped")
-			-- (review #13) a receipt that lands at the cap still gets its full 15 minutes
-			ServerBoostService._test.grant(buyer, {}, entry)
-			T.eq(ServerBoostService.left(), ServerBoostService.MaxSeconds + 900, "a paid receipt is never cut")
+			ServerBoostService._test.grant(buyer, {}, x2)
+			T.eq(ServerBoostService.left(), 3600, "stacks")
+			-- a higher tier counts while it runs; the x2 waits under it
+			T.truthy(ServerBoostService._test.grant(buyer, {}, x5), "x5 granted")
+			T.eq(ServerBoostService.activeMult(), 5, "the highest tier counts")
+			T.eq(ServerBoostService.left(), 3600, "x5's hour")
+			T.eq(ServerBoostService.left(nil, 2), 3600, "x2 keeps its own time")
 			local stats = Bonuses.compute(deepCopy(DataTemplate), now, nil)
-			T.eq(stats.OreLuckMult, ServerBoostService.Mult, "x2 ore luck while it runs")
-			-- the clock runs past the end: the last timer ends it
-			now += ServerBoostService.MaxSeconds + 901
+			T.eq(stats.OreLuckMult, 5, "x5 ore luck while it runs")
+			-- the cap is per tier
+			T.truthy(ServerBoostService.full(ServerBoostService.MaxSeconds, 5), "a buy past the cap is Full")
+			T.falsy(ServerBoostService.full(1800, 6), "another tier has room")
+			for _ = 1, 40 do
+				ServerBoostService.extend(1800, nil, false, 5)
+			end
+			T.eq(ServerBoostService.left(nil, 5), ServerBoostService.MaxSeconds, "capped")
+			-- (review #13) a receipt that lands at the cap still gets its full time
+			ServerBoostService._test.grant(buyer, {}, x5)
+			T.eq(ServerBoostService.left(nil, 5), ServerBoostService.MaxSeconds + 3600, "a paid receipt is never cut")
+			T.falsy(ServerBoostService._test.grant(buyer, {}, { ServerBoost = "Luck", Seconds = 60, Mult = 4 } :: any), "not a tier")
+			-- x2 ends first (under x5: nothing changes for anyone)
+			now += 3601
+			for _, timer in timers do
+				timer.Fn()
+			end
+			T.eq(ServerBoostService.activeMult(), 5, "x5 still runs")
+			-- then x5 ends: nothing left
+			now += ServerBoostService.MaxSeconds + 3600
 			for _, timer in timers do
 				timer.Fn()
 			end
@@ -561,8 +592,12 @@ return function(T, Loader)
 			T.eq(notes[#notes].Text, "Server Luck ran out.")
 			local after = Bonuses.compute(deepCopy(DataTemplate), now, nil)
 			T.eq(after.OreLuckMult or 1, 1, "no luck after")
-			T.falsy(entry.Id > 0, "a placeholder id")
-			T.truthy(entry.PaidRandom, "changes odds: a paid random item")
+			for _, key in StoreConfig.ById.ServerLuck.Options :: { string } do
+				local entry = MonetizationConfig.get(key) :: any
+				T.falsy(entry.Id > 0, key .. ": a placeholder id")
+				T.truthy(entry.PaidRandom, key .. " changes odds: a paid random item")
+				T.truthy(string.find(entry.Description, "new odds shown before buying", 1, true) ~= nil, key .. " promises the odds")
+			end
 		end)
 		for i = #saved, 1, -1 do
 			local s = saved[i]

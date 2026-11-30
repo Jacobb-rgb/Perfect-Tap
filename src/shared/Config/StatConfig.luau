@@ -35,10 +35,11 @@
 	best gear can reach, so the numbers on the cards are what the game
 	applies (the UI shows the capped totals from State.Bonuses). Ore luck is
 	the product oreLuck() = (1 + OreLuckPct) x OreLuckMult, at most
-	MaxOreLuck = (1 + the OreLuckPct cap) x the OreLuckMult cap (x10): the
-	product cap never cuts a multiplier, so Hexa Lucky is always exactly x2.5
-	(what its Robux pack promises, docs/COMPLIANCE.md 2.6) and the odds on a
-	luck card match the rolls. The OreLuckPct cap does cut a percent bonus
+	MaxOreLuck = (1 + the OreLuckPct cap) x the OreLuckMult cap (x32): the
+	product cap never cuts a multiplier. The multipliers (Hexa Lucky x2.5 for
+	coins, the Hexa Lucky Forever pass x8, Server Luck x2..x6) multiply up to
+	the OreLuckMult cap, x8 (owner 2026-11-29): every text that sells one
+	says so, and the odds on a luck card match the rolls. The OreLuckPct cap does cut a percent bonus
 	(Starbreaker's +75% ore luck adds nothing to a player already at +300%):
 	every text that sells one says so, and the cards show the real odds.
 	How ore luck acts on the ores (it grows with rarity): BoostConfig header.
@@ -50,9 +51,10 @@
 	rarest golems are meant to skip a few levels. The best three golems
 	of each stat, and the caps:
 	  DamagePct     4.2  Magma Wyvern + Sky Titan + Cinder Whelp      -> cap 5
-	  IncomePct     5.1  Dragon King + Aether King + Cloud Colossus  -> cap 6
-	  OreLuckPct    2.5  Ember Hatchling + Cloud Colossus + Sky Sprite -> cap 3
-	  SellPct       2.03 Dragonscale Knight + Storm Titan + Sapphire Sage -> cap 4
+	  IncomePct     6    Dragon King + Celestial Sovereign + Aether King -> cap 6
+	  OreLuckPct    2.6  Ember Hatchling + Cloud Colossus + Moonstone Oracle -> cap 3
+	  SellPct       2.48 Dragonscale Knight + Storm Titan + Sapphire Sage -> cap 4
+	  (the Royal egg's golems x2 on 2026-11-29: still under every cap)
 	  WalkSpeedPct  1    Flamewing -> cap 1 (twice as fast; Bonuses.walkSpeed
 	                     still stops at 50 studs/s, so nobody outruns the map)
 	  OverchargePct ~1.3 (cap 1), ArtifactPct 1.5 (cap 3), MagnetBonus 10 (cap 20)
@@ -75,7 +77,7 @@ StatConfig.List = {
 	{ Id = "OverchargePct", Kind = "Add", Label = "damage on a cracked rock's last third", Format = "Percent", Max = 1 },
 	{ Id = "ReachStuds", Kind = "Add", Label = "blaster range", Format = "Studs", Max = 12 },
 	{ Id = "OreLuckPct", Kind = "Add", Label = "ore luck", Format = "Percent", Max = 3 },
-	{ Id = "OreLuckMult", Kind = "Mult", Label = "ore luck", Format = "Times", Max = 2.5 },
+	{ Id = "OreLuckMult", Kind = "Mult", Label = "ore luck", Format = "Times", Max = 8 }, -- (the Hexa Lucky Forever pass, owner 2026-11-29)
 	{ Id = "CapsuleLuckMult", Kind = "Mult", Label = "capsule luck", Format = "Times", Max = 3 },
 	{ Id = "TwinDropChance", Kind = "Add", Label = "chance of a twin chunk", Format = "Percent", Max = 0.5 },
 	{ Id = "ArtifactPct", Kind = "Add", Label = "artifact chance", Format = "Percent", Max = 3 },

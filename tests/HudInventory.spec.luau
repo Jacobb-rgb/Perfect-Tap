@@ -67,7 +67,7 @@ return function(T, Loader)
 	---------------------------------------------------------------- the stickers
 
 	T.test("HudInventory: the offers and the boost chips name the shop's stickers for the same products", function()
-		local want = { StarterPack = "gift", DoubleMoney = "cash", TripleLucky15 = "clover_gold" }
+		local want = { StarterPack = "gift", DoubleMoney = "cash", TripleLucky = "clover_gold" }
 		T.eq(#HudBubble.Offers, 3, "three offers")
 		for _, offer in HudBubble.Offers do
 			T.eq(offer.Sheet, want[offer.Card], offer.Card .. "'s sticker")
@@ -82,9 +82,9 @@ return function(T, Loader)
 		T.eq(HudBubble.Offers[2].Badge, "x2", "2x Money wears the x2 badge, as on the shop's card")
 		T.truthy(IconAssets.shopCell("x2") ~= nil, "the x2 sticker is in the sheet")
 		-- the running boosts: the shop's Triple / Hexa Lucky pictures; Server Luck's is the plain clover
-		T.eq(BoostView.Stickers.TripleLucky, StoreConfig.ById.TripleLucky15.Sheet, "Triple Lucky")
+		T.eq(BoostView.Stickers.TripleLucky, StoreConfig.ById.TripleLucky.Sheet, "Triple Lucky")
 		T.eq(BoostView.Stickers.TripleLucky, "clover_gold")
-		T.eq(BoostView.Stickers.HexaLucky, StoreConfig.ById.HexaLucky15.Sheet, "Hexa Lucky")
+		T.eq(BoostView.Stickers.HexaLucky, StoreConfig.ById.HexaLucky.Sheet, "Hexa Lucky")
 		T.eq(BoostView.Stickers.HexaLucky, "clover_rainbow")
 		T.eq(StoreConfig.ById.ServerLuck.Sheet, "clover", "Server Luck: the clover")
 		local Boost = Loader.requirePath("ReplicatedStorage.Shared.Config.BoostConfig")

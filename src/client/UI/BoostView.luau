@@ -356,18 +356,39 @@ local function vipOf(state: { [string]: any }): boolean
 	return type(perks) == "table" and perks.ForgeVip == true
 end
 
+-- Does the State say the player owns this boost kind's forever pass (BoostConfig.Passes)?
+local function ownsPass(state: { [string]: any }, kindId: string): boolean
+	local perks = state.Perks
+	local pass = BoostConfig.Passes[kindId]
+	return pass ~= nil and type(perks) == "table" and perks[pass.Perk] == true
+end
+BoostView.ownsPass = function(rawState: any, kindId: string): boolean
+	return ownsPass(safeState(rawState), kindId)
+end
+
 -- What a luck card compares, from a State snapshot (State.Bonuses: the
 -- capped totals the server applies). Hexa Lucky's part counts only while
 -- it still runs at `now` (a snapshot can be a moment older than its end).
--- Server Luck's ore luck now (x2 while ReplicatedStorage ServerLuckUntil is
--- ahead of the server clock: ServerBoostService; 1 = off).
-BoostView.ServerLuckMult = 2
+-- Server Luck's ore luck now (the running tier, x2..x6, while ReplicatedStorage
+-- ServerLuckUntil is ahead of the server clock: ServerBoostService, its
+-- ServerLuckMult attribute; 1 = off).
 function BoostView.serverLuck(): number
-	local ok, on = pcall(function(): boolean
-		local untilTime = game:GetService("ReplicatedStorage"):GetAttribute("ServerLuckUntil")
-		return type(untilTime) == "number" and untilTime > workspace:GetServerTimeNow()
+	local ok, mult = pcall(function(): number
+		local storage = game:GetService("ReplicatedStorage")
+		local untilTime = storage:GetAttribute("ServerLuckUntil")
+		local tier = storage:GetAttribute("ServerLuckMult")
+		local on = type(untilTime) == "number" and untilTime > workspace:GetServerTimeNow()
+		return if on and type(tier) == "number" and tier > 1 then tier else 1
 	end)
-	return if ok and on then BoostView.ServerLuckMult else 1
+	return if ok then mult else 1
+end
+
+-- The ore luck multiplier running without a timed Hexa Lucky: the Hexa Lucky Forever pass's
+-- (when owned) and Server Luck's, multiplied (the server: Bonuses; capped by the caller).
+function BoostView.baseLuckMult(rawState: any): number
+	local state = safeState(rawState)
+	local pass = if ownsPass(state, "HexaLucky") then BoostConfig.Passes.HexaLucky.Mult else 1
+	return pass * BoostView.serverLuck()
 end
 
 -- The weather's bonus right now (Weather/WeatherBonus: server time, no network), nil in clear weather.
@@ -423,8 +444,8 @@ function BoostView.context(rawState: any, now: number?): BoostConfig.LuckContext
 	local bonuses = bonusesOf(state)
 	local mult = math.max(1, num(bonuses.OreLuckMult, 1))
 	if now and mult > 1 and not BoostConfig.active(state.Boosts, "HexaLucky", now) then
-		-- the multiplier without Hexa Lucky: Server Luck's while it runs (the State can lag)
-		mult = math.min(mult, BoostView.serverLuck())
+		-- the multiplier without Hexa Lucky: the forever pass's and Server Luck's (the State can lag)
+		mult = math.min(mult, BoostView.baseLuckMult(state))
 	end
 	-- a storm's luck is in every number a paid boost shows (the server: Bonuses.oreLuck)
 	mult = math.min(mult * weatherLuck(), StatConfig.ById.OreLuckMult.Max or math.huge)
@@ -566,6 +587,11 @@ local function offerOf(
 		priceText = Format.money(price or 0)
 		local _, quoteReason = BoostConfig.coinQuote(boosts, offer.Id, levelOf(state), vipOf(state), now, priceLevelOf(state))
 		reason = quoteReason
+		if ownsPass(state, offer.Boost) then
+			-- (its forever pass already gives this luck: BoostService answers "Forever")
+			priceText = "FOREVER"
+			reason = "Forever"
+		end
 		if reason == nil and price ~= nil and coins < price then
 			reason = "NoCoins"
 		end
@@ -614,7 +640,7 @@ function BoostView.cards(rawState: any, coins: number, now: number, restricted: 
 		local keyLine: string
 		if kind.Target == "Mining" then
 			-- (a storm's luck is in both numbers, as the server rolls it)
-			local without, with = BoostConfig.hexaLuck(ctx.OreLuckPct, BoostView.serverLuck() * weatherLuck())
+			local without, with = BoostConfig.hexaLuck(ctx.OreLuckPct, BoostView.baseLuckMult(state) * weatherLuck())
 			keyLine = `Your ore luck: {BoostView.mult(without)} → {BoostView.mult(with)}`
 			if not effect then
 				keyLine = BoostConfig.Reasons.NoEffect
@@ -634,9 +660,12 @@ function BoostView.cards(rawState: any, coins: number, now: number, restricted: 
 			Short = BoostView.ShortText[kindId] or kind.Description,
 			Color = kind.Color,
 			Remaining = remaining,
-			Active = remaining > 0,
-			Status = if remaining > 0 then `ACTIVE: {BoostView.timer(remaining)} left` else "Not active",
-			StatusColor = if remaining > 0 then Theme.Good else Theme.TextDim,
+			Active = remaining > 0 or ownsPass(state, kindId),
+			Status = if ownsPass(state, kindId)
+				then "ACTIVE: forever (your pass)"
+				elseif remaining > 0 then `ACTIVE: {BoostView.timer(remaining)} left`
+				else "Not active",
+			StatusColor = if remaining > 0 or ownsPass(state, kindId) then Theme.Good else Theme.TextDim,
 			KeyLine = keyLine,
 			Offers = offers,
 			Note = `Coins top a boost up below {minutes} min left. At most {hours} h at once.`,
@@ -761,7 +790,7 @@ end
 ]]
 function BoostView.hexaOdds(rawState: any, zoneId: string?): OddsTable
 	local ctx = BoostView.context(rawState, nil)
-	local without, with = BoostConfig.hexaLuck(ctx.OreLuckPct, BoostView.serverLuck() * weatherLuck())
+	local without, with = BoostConfig.hexaLuck(ctx.OreLuckPct, BoostView.baseLuckMult(rawState) * weatherLuck())
 	local zone = if zoneId then WorldLayout.ZoneById[zoneId] else nil
 	local rows: { OddsRow } = {}
 	local summary: OddsRow? = nil
@@ -3237,8 +3266,8 @@ function BoostView.cornerHeight(): number
 end
 
 -- The running boosts' stickers from the shop's icon sheet (IconAssets.Shop; owner 2026-11-11: "the
--- new picture there"): the ones the shop shows for the same boosts (StoreConfig's TripleLucky15 and
--- HexaLucky15 cards; Server Luck's is the plain clover, but it has no chip: the line over the money).
+-- new picture there"): the ones the shop shows for the same boosts (StoreConfig's TripleLucky and
+-- HexaLucky cards; Server Luck's is the plain clover, but it has no chip: the line over the money).
 BoostView.Stickers = { TripleLucky = "clover_gold", HexaLucky = "clover_rainbow" } :: { [string]: string }
 BoostView.StickerScale = 1.12 -- the sticker's square, a share of its spot (the sheet's cells have a margin)
 

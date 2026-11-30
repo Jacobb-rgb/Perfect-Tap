@@ -158,7 +158,7 @@ export type Offer = { Card: string, Name: string, Icon: string, Sheet: string, B
 HudBubble.Offers = {
 	{ Card = "StarterPack", Name = "Starter Pack", Icon = "golem_GildedPorter", Sheet = "gift" },
 	{ Card = "DoubleMoney", Name = "2x Money", Icon = "cash_safe", Sheet = "cash", Badge = "x2" },
-	{ Card = "TripleLucky15", Name = "Triple Lucky", Icon = "clover", Sheet = "clover_gold" },
+	{ Card = "TripleLucky", Name = "Triple Lucky", Icon = "clover", Sheet = "clover_gold" },
 } :: { Offer }
 HudBubble.OfferBadge = 0.56 -- the badge's size, a share of the picture's
 HudBubble.OfferSize = 74 -- design units: the picture square (phones: OfferSizePhone); the reel: ~110 px of 1080

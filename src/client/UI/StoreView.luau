@@ -54,7 +54,6 @@ local PictureModels = require(Shared.Builders.PictureModels)
 local UIKit = require(script.Parent.UIKit)
 local Pop = require(script.Parent.Pop)
 local ShopFx = require(script.Parent.ShopFx)
-local BoostView = require(script.Parent.BoostView)
 
 local StoreView = {}
 
@@ -340,6 +339,12 @@ function StoreView.optionLabel(key: string): string
 	end
 	if product.Spins then
 		return `{product.Spins} spin{if product.Spins == 1 then "" else "s"}`
+	end
+	if product.Kind == "GamePass" and product.Boost then
+		return "Forever" -- (a luck pass, owner 2026-11-29)
+	end
+	if product.ServerBoost and product.Seconds then
+		return StoreView.duration(product.Seconds)
 	end
 	if product.Boost and product.Seconds then
 		return StoreView.duration(product.Seconds)
@@ -1413,73 +1418,105 @@ Looks.Egg = function(holder, spec, w, h, m)
 end
 
 -- Server Luck: x1 -> x2 ore luck for the whole server, the clover, the price.
+-- Server Luck's tiles (owner 2026-11-29: "four differently coloured boxes"): the tier's top / bottom colours.
+StoreView.ServerTierPaints = {
+	[2] = { hex("#6be86f"), hex("#1f9e3c") },
+	[3] = { hex("#5fcbff"), hex("#1f6fd6") },
+	[5] = { hex("#cf96ff"), hex("#7a3ad6") },
+	[6] = { hex("#ffd84a"), hex("#ff6a1a") },
+} :: { [number]: { Color3 } }
+
+--[[
+	Server Luck (owner 2026-11-29): a tile per tier (x2 / x3 / x5 / x6, MonetizationConfig
+	ServerLuckTiers), each in its own colour with its 30 min and 1 hour buttons (the card's
+	Options, grouped by the product's Mult), and a note while one runs (setNote).
+]]
 Looks.ServerLuck = function(holder, spec, w, h, m)
 	local face = shell(holder, paintOf(spec), h, {
-		Rays = UDim2.fromOffset(130, math.floor(h * 0.58)),
+		Rays = UDim2.new(0.5, 0, 0, 30),
 		RayLength = 240,
-		RayFade = 0.6,
-		Glow = UDim2.fromOffset(120, math.floor(h * 0.58)),
-		GlowRadius = 112,
+		RayFade = 0.62,
 	})
 	local refs = newRefs(spec, holder, face)
-	ShopFx.bolt(face, UDim2.fromOffset(math.floor(w * 0.56), math.floor(h * 0.5)), h + 30, 12, hex("#fff27a"), 3, 3, 4.6, false)
-	local product = MonetizationConfig.Products[spec.Keys[1]]
-	cardTitle(refs, spec.Title or product.Name, 35, 8)
-	local minutes = math.floor((product.Seconds or 0) / 60 + 0.5)
-	local mult = BoostView.ServerLuckMult
-	refs.Description = cardLine(refs, `x{mult} ore luck for everyone on this server, +{minutes} min a buy`, 16, {
+	face.Selectable = false
+	face.Active = false
+	cardTitle(refs, spec.Title or "Server Luck", 30, 6)
+	refs.Description = cardLine(refs, "Ore luck for everyone on this server. The highest one running counts.", 15, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 50),
-		Size = UDim2.new(1, -24, 0, 22),
+		Position = UDim2.new(0.5, 0, 0, 42),
+		Size = UDim2.new(1, -24, 0, 20),
 		ZIndex = 7,
 	})
-	refs.Picture = picture(holder, spec, math.min(h - 80, 176), UDim2.fromOffset(120, math.floor(h * 0.6)), 5)
-	float(refs.Picture)
-	local y = math.floor(h * 0.6)
-	ShopFx.title(holder, "x1", 70, { WHITE, hex("#d8ffc0") }, {
-		Name = "From",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(282, y),
-		Size = UDim2.fromOffset(120, 80),
-		ZIndex = 8,
-	})
-	local arrow = ShopFx.icon(holder, "bolt", 60, {
-		Name = "Arrow",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(372, y),
-		ZIndex = 8,
-	})
-	if not arrow then
-		ShopFx.text(holder, ">", 56, {
-			Name = "Arrow",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(372, y),
-			Size = UDim2.fromOffset(60, 70),
-			TextColor3 = hex("#ffe05a"),
-			ZIndex = 8,
-		})
+	-- the options by tier, lowest first
+	local keys: { string } = spec.Options or spec.Keys
+	local tiers: { number } = {}
+	local byMult: { [number]: { string } } = {}
+	for _, key in keys do
+		local product = MonetizationConfig.Products[key]
+		local mult = product.Mult or 2
+		if not byMult[mult] then
+			byMult[mult] = {}
+			table.insert(tiers, mult)
+		end
+		table.insert(byMult[mult], key)
 	end
-	ShopFx.title(holder, `x{mult}`, 90, { hex("#fffbd0"), hex("#ffd23a"), hex("#ff9a1a") }, {
-		Name = "To",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(468, y - 6),
-		Size = UDim2.fromOffset(160, 100),
-		ZIndex = 8,
-	})
-	refs.Note = ShopFx.text(holder, "", 15, {
+	table.sort(tiers)
+	local gap, top = 10, 68
+	local n = math.max(#tiers, 1)
+	local tw = math.floor((w - 24 - gap * (n - 1)) / n)
+	local th = h - top - 12
+	local bh = m.Button + 14
+	for i, mult in tiers do
+		local x = 12 + (i - 1) * (tw + gap)
+		local tile = UIKit.new("Frame", {
+			Name = "Tier" .. mult,
+			Position = UDim2.fromOffset(x, top),
+			Size = UDim2.fromOffset(tw, th),
+			ZIndex = 5,
+		}, holder)
+		ShopFx.face(tile, StoreView.ServerTierPaints[mult] or { hex("#6be86f"), hex("#1f9e3c") }, 14, 3)
+		-- a PC: the multiplier on top, the buttons side by side; a phone (bigger buttons): the
+		-- multiplier on the left, the buttons stacked on the right, so the prices keep their room
+		local side = if m.Compact then 50 else 0
+		ShopFx.title(tile, `x{mult}`, if m.Compact then 34 else 44, { WHITE, hex("#fff6c0") }, {
+			Name = "Mult",
+			AnchorPoint = if m.Compact then Vector2.new(0, 0.5) else Vector2.new(0.5, 0),
+			Position = if m.Compact then UDim2.new(0, 4, 0.5, -10) else UDim2.new(0.5, 0, 0, 2),
+			Size = if m.Compact then UDim2.fromOffset(side, 44) else UDim2.new(1, -8, 0, 50),
+			ZIndex = 7,
+		})
+		ShopFx.text(tile, if m.Compact then "LUCK" else "ORE LUCK", if m.Compact then 12 else 14, {
+			Name = "Word",
+			AnchorPoint = if m.Compact then Vector2.new(0, 0) else Vector2.new(0.5, 0),
+			Position = if m.Compact then UDim2.new(0, 4, 0.5, 14) else UDim2.new(0.5, 0, 0, 50),
+			Size = if m.Compact then UDim2.fromOffset(side, 16) else UDim2.new(1, -8, 0, 18),
+			ZIndex = 7,
+		}, nil, 1)
+		local options = byMult[mult]
+		local bgap = if m.Compact then 4 else 6
+		local stacked = m.Compact
+		local bw = if stacked then tw - side - 10 else math.floor((tw - 12 - bgap * (#options - 1)) / #options)
+		local bh2 = if stacked then math.min(bh, math.floor((th - 8 - bgap * (#options - 1)) / #options)) else bh
+		for j, key in options do
+			local at = if stacked
+				then UDim2.fromOffset(x + side + 6, top + th - 4 - (#options - j) * (bh2 + bgap))
+				else UDim2.fromOffset(x + 6 + (j - 1) * (bw + bgap), top + th - 6)
+			addPrice(refs, key, Vector2.new(bw, bh2), if mult == tiers[#tiers] then "Gold" else "Green", {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = at,
+				ZIndex = 8,
+			}, StoreView.optionLabel(key))
+		end
+	end
+	refs.Note = ShopFx.text(holder, "", 14, {
 		Name = "Note",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 18, 1, -16),
-		Size = UDim2.new(1, -230, 0, 20),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 12),
+		Size = UDim2.fromOffset(220, 20),
 		TextColor3 = hex("#fff27a"),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 7,
-	}, nil, 1)
-	addPrice(refs, spec.Keys[1], Vector2.new(170, m.Button + 8), "Green", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -16),
+		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 8,
-	})
+	}, nil, 1)
 	return refs
 end
 

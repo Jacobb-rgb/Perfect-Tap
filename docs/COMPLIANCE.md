@@ -303,11 +303,11 @@ What Terra Forge sells (design v2; the source of truth is
 | Starbreaker Enchant (20 R$) | Game pass | `EnchantStarbreaker` | Mythic enchant: +75 % ore luck, +50 % artifact chance | **Yes** (odds booster) |
 | Royal Egg (was Royal Capsule) x1 / x3 / x5 / x10 (39 / 109 / 175 / 329 R$, owner 2026-11-29) | Developer products | `RoyalCapsule1/3/5/10` | Random golems (x5: the Store) | **Yes** |
 | Dragonforge Shard (egg-shaped capsule) x1 / x3 / x10 / x50 (79 / 219 / 699 / 2999 R$, owner 2026-11-29) | Developer products | `DragonforgeCapsule1/3/10/50` | LIMITED EDITION: random golems of the Dragonforge set, sold only in the Store's banner until the edition's real end date (see "Limited editions" below) | **Yes** |
-| Triple Lucky 15 min / 1 h | Developer products | `TripleLucky15/60` | Capsule odds: the rarest golems x3 | **Yes** (odds booster) |
-| Hexa Lucky 15 min / 1 h | Developer products | `HexaLucky15/60` | Ore luck x2.5 (Rare x2.5 … Mythic x9.9 weight) | **Yes** (odds booster) |
+| Triple Lucky Forever (80 R$, owner 2026-11-29) | Game pass | `TripleLuckyForever` | Perk `TripleLucky`: golem egg odds, the rarest golems x3, forever (`BoostConfig.Passes`) | **Yes** (odds booster) |
+| Hexa Lucky Forever (300 R$, owner 2026-11-29) | Game pass | `HexaLuckyForever` | Perk `HexaLucky`: ore luck x8 forever (Rare x8 … Mythic x181 weight); ore luck multipliers multiply up to x8 (`StatConfig` OreLuckMult cap) | **Yes** (odds booster) |
 | Coin packs (19 / 49 / 99 / 249 / 499 R$) | Developer products | `CoinsSmall/Medium/Large/Huge/Mega` | Coins: minutes of the player's podium income (on: `CoinPacksEnabled = true`; bought coins survive a rebirth, `PaidCoins`) | No, but they make coin capsules and coin boosts paid random items |
 | Next Blaster (49 / 99 / 199 / 399 R$) | Developer products | `BlasterNextA/B/C/D` | The next blaster level, by price band (each bought level starts every later rebirth's blaster 1 level higher, up to LV 9; never pays Forge Stars) | No |
-| Server Luck 15 min (49 R$) | Developer product | `ServerLuck15` | x2 ore luck for everyone on the server while it runs | **Yes** (odds booster) |
+| Server Luck x2 / x3 / x5 / x6, 30 min or 1 h each (49/89, 79/149, 149/269, 199/349 R$; owner 2026-11-29) | Developer products | `ServerLuck<Mult>x<Minutes>` | x Mult ore luck for everyone on the server while it runs; the highest tier running counts (`ServerBoostService`) | **Yes** (odds booster) |
 | Spin & Win spins x1 / x5 / x10 (25 / 99 / 179 R$) | Developer products | `WheelSpins1/5/10` | Spins of the Spin & Win wheel, held in `data.Wheel.Spins` (never expire; the free daily spin is used first) | **Yes** |
 
 **TODO:** set prices, write descriptions and upload icons. Pass and

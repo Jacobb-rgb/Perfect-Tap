@@ -803,7 +803,7 @@ return function(T, Loader)
 		local c = EnchantView.odds(capped, "Lucky", "DeepHollow", NOW) :: any
 		T.truthy(c.Note:find("cap"), "at the cap")
 		T.eq(c.Summary.Before, c.Summary.After, "no change")
-		T.near(StatConfig.MaxOreLuck, 10, 1e-9)
+		T.near(StatConfig.MaxOreLuck, 32, 1e-9) -- (x4 percent x the x8 multiplier cap, owner 2026-11-29)
 		-- the lasting odds: a running Hexa Lucky is left out (Lucky I + Hexa: Starbreaker
 		-- shows x1.15 -> x1.9, not the temporary x2.88 -> x4)
 		local hexa = state({ Bonuses = { OreLuckPct = 0.15, OreLuckMult = 2.5, ArtifactPct = 0 }, Boosts = { HexaLuckyUntil = NOW + 600 } })

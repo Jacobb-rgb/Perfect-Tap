@@ -600,7 +600,9 @@ function EnchantView.odds(
 	-- is in both columns, as the server rolls it now (the note says so)
 	local ctx = BoostView.context(state, now)
 	local hexa = BoostConfig.active(state.Boosts, "HexaLucky", now or os.time())
-	ctx.OreLuckMult = math.min(BoostView.weatherLuck(), StatConfig.ById.OreLuckMult.Max or math.huge)
+	-- (the Hexa Lucky Forever pass lasts: it is in both columns, owner 2026-11-29)
+	local pass = if BoostView.ownsPass(state, "HexaLucky") then BoostConfig.Passes.HexaLucky.Mult else 1
+	ctx.OreLuckMult = math.min(BoostView.weatherLuck() * pass, StatConfig.ById.OreLuckMult.Max or math.huge)
 	-- does the buy's effect count right away (in a slot)?
 	local tier = EnchantConfig.tierOf(state.Enchants, id)
 	local slotted = EnchantView.slotOf(state.Enchants, level, id) ~= nil

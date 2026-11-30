@@ -64,10 +64,9 @@ return function(T, Loader)
 		RoyalCapsule1 = "Capsule",
 		RoyalCapsule3 = "Capsule",
 		RoyalCapsule10 = "Capsule",
-		TripleLucky15 = "Boost",
-		TripleLucky60 = "Boost",
-		HexaLucky15 = "Boost",
-		HexaLucky60 = "Boost",
+		-- (owner 2026-11-29: the luck is sold forever, as passes)
+		TripleLuckyForever = "Perks",
+		HexaLuckyForever = "Perks",
 		CoinsSmall = "CoinPack",
 		CoinsMedium = "CoinPack",
 		CoinsLarge = "CoinPack",
@@ -79,7 +78,15 @@ return function(T, Loader)
 		BlasterNextB = "BlasterLevel",
 		BlasterNextC = "BlasterLevel",
 		BlasterNextD = "BlasterLevel",
-		ServerLuck15 = "ServerBoost",
+		-- (owner 2026-11-29: four Server Luck tiers, 30 min or 1 hour each)
+		ServerLuck2x30 = "ServerBoost",
+		ServerLuck2x60 = "ServerBoost",
+		ServerLuck3x30 = "ServerBoost",
+		ServerLuck3x60 = "ServerBoost",
+		ServerLuck5x30 = "ServerBoost",
+		ServerLuck5x60 = "ServerBoost",
+		ServerLuck6x30 = "ServerBoost",
+		ServerLuck6x60 = "ServerBoost",
 		-- the Spin & Win wheel's bought spins (owner 2026-10-20)
 		WheelSpins1 = "WheelSpins",
 		WheelSpins5 = "WheelSpins",
@@ -404,20 +411,20 @@ return function(T, Loader)
 		T.truthy(Receipts.ready(), "Receipts.ready")
 		T.eq(w.published[#w.published], true, "the clients are told")
 		-- one handler missing: closed again, and that key is named
-		local boost = m.grants.Boost
-		m.grants.Boost = nil
+		local boost = m.grants.ServerBoost
+		m.grants.ServerBoost = nil
 		local missing = MonetizationService.unhandled()
-		T.truthy(table.find(missing, "TripleLucky15") ~= nil and table.find(missing, "HexaLucky60") ~= nil, "the boosts are missing")
-		T.eq(#missing, 4, "only the boosts")
+		T.truthy(table.find(missing, "ServerLuck2x30") ~= nil and table.find(missing, "ServerLuck6x60") ~= nil, "the Server Luck tiers are missing")
+		T.eq(#missing, 8, "only the eight Server Luck products")
 		T.falsy(MonetizationService.openGate(), "closed")
 		T.falsy(Receipts.ready(), "Receipts not ready")
 		T.eq(w.published[#w.published], false, "the clients are told")
 		T.eq(w.loggedWith("receipts stay closed"), 1, "logged")
-		m.grants.Boost = boost
+		m.grants.ServerBoost = boost
 		-- a pass handler missing
 		local perks = m.passHandlers.Perks
 		m.passHandlers.Perks = nil
-		T.eq(#MonetizationService.unhandled(), 4, "the four perk passes (the Express Train went with the train)")
+		T.eq(#MonetizationService.unhandled(), 6, "the six perk passes (the two luck passes since 2026-11-29)")
 		T.falsy(MonetizationService.openGate(), "closed")
 		m.passHandlers.Perks = perks
 		-- nothing registered at all: every live id is listed
@@ -570,7 +577,7 @@ return function(T, Loader)
 		Policy.fetch(w.player)
 		T.eq(w.decide("p1", "RoyalCapsule1"), GRANTED, "granted all the same")
 		T.eq(GolemConfig.count(w.data.Golems), 1, "the golem")
-		T.eq(w.decide("p2", "HexaLucky15"), GRANTED, "a luck boost too")
+		T.eq(w.decide("p2", "WheelSpins1"), GRANTED, "a wheel spin too")
 		T.eq(w.loggedWith("paid random item"), 2, "both logged")
 		T.eq(
 			w.loggedWith(`player {w.player.UserId}, product {w.ids.RoyalCapsule1}, purchase p1`),
@@ -583,20 +590,24 @@ return function(T, Loader)
 
 	---------------------------------------------------------------- luck boosts
 
-	withWorld("Step 8: Triple / Hexa Lucky receipts follow the receipt rules and add uncapped time", function(w)
-		receiptRules(w, "TripleLucky15", function()
-			return math.max(0, BoostConfig.untilOf(w.data.Boosts, "TripleLucky") - NOW) // 900
-		end, "TripleLucky15")
-		-- far past MaxStackSeconds: paid time is never cut
-		w.data.Boosts.HexaLuckyUntil = NOW + BoostConfig.MaxStackSeconds
-		T.eq(w.decide("h1", "HexaLucky60"), GRANTED, "granted at the cap")
-		T.eq(BoostConfig.untilOf(w.data.Boosts, "HexaLucky"), NOW + BoostConfig.MaxStackSeconds + 3600, "uncapped")
-		T.eq(w.decide("h2", "HexaLucky60"), GRANTED, "again")
-		T.eq(BoostConfig.untilOf(w.data.Boosts, "HexaLucky"), NOW + BoostConfig.MaxStackSeconds + 7200, "still uncapped")
-		T.eq(BoostConfig.untilOf(w.data.Boosts, "TripleLucky"), NOW + 2 * 900, "the other boost untouched")
-		-- the time survives a load (Migrations clips only past MaxSavedSeconds)
-		Migrations.run(w.data, NOW)
-		T.eq(BoostConfig.untilOf(w.data.Boosts, "HexaLucky"), NOW + BoostConfig.MaxStackSeconds + 7200, "kept on load")
+	-- (owner 2026-11-29: Triple / Hexa Lucky are sold forever, as game passes)
+	withWorld("Step 8: the luck passes give their perks while owned, and their luck (x3 eggs, x8 ore luck)", function(w)
+		w.owned[w.ids.TripleLuckyForever] = true
+		w.owned[w.ids.HexaLuckyForever] = true
+		m.checkAll(w.player)
+		T.eq(w.player.attrs.Perk_TripleLucky, true, "Triple Lucky forever")
+		T.eq(w.player.attrs.Perk_HexaLucky, true, "Hexa Lucky forever")
+		local stats = BoostConfig.passStats(function(perk: string): boolean
+			return w.player.attrs["Perk_" .. perk] == true
+		end)
+		T.eq(stats.CapsuleLuckMult, 3, "golem eggs x3")
+		T.eq(stats.OreLuckMult, 8, "ore luck x8")
+		-- a refund takes back only that pass's luck
+		w.owned[w.ids.HexaLuckyForever] = false
+		m.checkAll(w.player)
+		T.eq(w.player.attrs.Perk_HexaLucky, nil, "refunded: gone")
+		T.eq(w.player.attrs.Perk_TripleLucky, true, "the other stays")
+		T.eq(w.decide("t1", "TripleLuckyForever"), NOT_YET, "a pass id sent as a receipt is no product")
 	end)
 
 	---------------------------------------------------------------- Spin & Win spins
@@ -674,7 +685,7 @@ return function(T, Loader)
 		T.eq(w.data.Purchases.z1, nil, "never acknowledged without the item")
 		-- the owner pastes the id: the next delivery is granted
 		T.eq(
-			MonetizationService.decide({ PlayerId = w.player.UserId, PurchaseId = "z2", ProductId = w.ids.TripleLucky60 }),
+			MonetizationService.decide({ PlayerId = w.player.UserId, PurchaseId = "z2", ProductId = w.ids.WheelSpins5 }),
 			GRANTED,
 			"granted"
 		)
@@ -994,8 +1005,8 @@ return function(T, Loader)
 		data.PurchaseLog = {
 			a = { Product = "RoyalCapsule3", At = NOW, Note = "kept" },
 			b = { Product = 5, At = NOW },
-			c = { Product = "TripleLucky15", At = NOW }, -- trimmed from Purchases
-			["7"] = { Product = "HexaLucky60", At = -1 },
+			c = { Product = "WheelSpins1", At = NOW }, -- trimmed from Purchases
+			["7"] = { Product = "WheelSpins10", At = -1 },
 			d = "junk",
 		}
 		data.Golems.Pending = {

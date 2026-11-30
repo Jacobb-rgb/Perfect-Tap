@@ -134,7 +134,7 @@ function StoreService.buy(player: Player, key: string)
 		full = not StarBlasterData.unlocked(data, product.WeaponId)
 	elseif grant == "ServerBoost" then
 		local ServerBoostService = require(script.Parent.ServerBoostService) :: any
-		full = ServerBoostService.full(product.Seconds or 0)
+		full = ServerBoostService.full(product.Seconds or 0, product.Mult)
 	end
 	-- promptPurchase reads the policy for a paid random product, gates and prompts
 	BoostService.promptPurchase(player, key, owned, full)

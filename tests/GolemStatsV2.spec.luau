@@ -37,12 +37,13 @@ return function(T, Loader)
 			{ "SapphireSage", "Epic", "SellValue", 0.18 },
 			{ "DiamondDuke", "Legendary", "Income", 0.2 },
 		},
+		-- (owner 2026-11-29: the Robux egg about twice as strong)
 		Royal = {
-			{ "SilverSquire", "Uncommon", "Income", 0.2 },
-			{ "RoseKnight", "Rare", "MiningSpeed", 0.25 },
-			{ "MoonstoneOracle", "Epic", "Luck", 0.3 },
-			{ "StormTitan", "Legendary", "SellValue", 0.35 },
-			{ "CelestialSovereign", "Mythic", "Income", 0.4 },
+			{ "SilverSquire", "Uncommon", "Income", 0.4 },
+			{ "RoseKnight", "Rare", "MiningSpeed", 0.5 },
+			{ "MoonstoneOracle", "Epic", "Luck", 0.6 },
+			{ "StormTitan", "Legendary", "SellValue", 0.8 },
+			{ "CelestialSovereign", "Mythic", "Income", 1.5 },
 		},
 		Sky = {
 			{ "SkySprite", "Epic", "Luck", 0.5 },
@@ -122,7 +123,16 @@ return function(T, Loader)
 		end
 		T.truthy(best("Stone") <= first("Crystal") + EPS, "Stone's best <= Crystal's first")
 		T.truthy(best("Crystal") <= first("Royal") + EPS, "Crystal's best <= Royal's first")
-		T.truthy(best("Royal") <= first("Sky") + EPS, "Royal's best <= Sky's first")
+		-- (owner 2026-11-29) the Robux Royal egg's best beats every coin egg's golem but the Sky egg's HUGE two
+		local coinBest = 0
+		for _, eggId in { "Stone", "Crystal", "Sky" } do
+			for _, row in EGGS[eggId] do
+				if not GolemConfig.ById[row[1]].Huge then
+					coinBest = math.max(coinBest, GolemConfig.value(row[1]))
+				end
+			end
+		end
+		T.truthy(best("Royal") > coinBest, "the Royal egg's Mythic beats every coin egg's (HUGE aside)")
 		-- nobody gets everything at once: each egg's top golem is 1 % or less
 		for _, eggId in { "Stone", "Crystal", "Royal" } do
 			local rows = EGGS[eggId]
@@ -223,11 +233,12 @@ return function(T, Loader)
 			local cap = StatConfig.ById[stat].Max :: number
 			T.truthy(top <= cap + EPS, `{stat}: the best three ({top}) fit under the cap ({cap})`)
 		end
-		T.near(StatConfig.MaxOreLuck, 10, EPS, "ore luck at most x10")
+		T.near(StatConfig.MaxOreLuck, 32, EPS, "ore luck at most x32 (the x8 multiplier cap, owner 2026-11-29)")
 	end)
 
 	T.test("Golem stats v2: 'best' is the whole bonus, rarity breaks a tie", function()
-		T.truthy(GolemConfig.score("CinderWhelp") > GolemConfig.score("CelestialSovereign"), "+100% Rare over +40% Mythic")
+		T.truthy(GolemConfig.score("CinderWhelp") > GolemConfig.score("MoonstoneOracle"), "+100% Rare over +60% Epic")
+		T.truthy(GolemConfig.score("CelestialSovereign") > GolemConfig.score("CinderWhelp"), "+150% Mythic over +100% Rare")
 		T.truthy(GolemConfig.score("CoalChomper") > GolemConfig.score("JadeGardener"), "same +10%: the Epic first")
 		T.truthy(GolemConfig.score("CloudColossus") > GolemConfig.score("SkyTitan"), "+160% over +140%")
 		T.eq(GolemConfig.score("NoSuchGolem"), -1)
@@ -235,7 +246,7 @@ return function(T, Loader)
 
 	T.test("Golem stats v2: a v11 save loads with every golem it owns, retired ones and paid ones too", function()
 		T.eq(DataTemplate.Version, Migrations.Latest, "Version and Latest together")
-		T.eq(Migrations.Latest, 18)
+		T.eq(Migrations.Latest, 19)
 		local save: any = { Version = 11 }
 		save.Golems = {
 			Owned = {

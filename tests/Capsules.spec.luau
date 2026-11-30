@@ -1071,7 +1071,7 @@ return function(T, Loader)
 		T.eq(w.player.attrs[attr], "RoseKnight,EmberImp")
 		T.eq(golem("Unequip", { Id = 1 }).Reason, "NotEquipped")
 		T.eq(golem("EquipBest").Ok, true)
-		T.eq(w.player.attrs[attr], "HeartstoneColossus,RoseKnight,EmberImp", "the 3 best")
+		T.eq(w.player.attrs[attr], "RoseKnight,HeartstoneColossus,EmberImp", "the 3 best (Rose Knight +50% since 2026-11-29)")
 		-- lock: locked golems are never deleted
 		T.eq(golem("Lock", { Id = 4, Locked = true }).Ok, true)
 		T.eq(g.Owned[4].Locked, true)

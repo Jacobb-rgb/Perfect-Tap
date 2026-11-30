@@ -416,6 +416,9 @@ function StateService.snapshot(player: Player): { [string]: any }?
 			Workshop = Perks.has(player, "Workshop"),
 			Podiums = Perks.has(player, "Podiums"),
 			OfflineExtension = Perks.has(player, "OfflineExtension"),
+			-- the forever luck passes (BoostConfig.Passes: the luck windows show them)
+			TripleLucky = Perks.has(player, "TripleLucky"),
+			HexaLucky = Perks.has(player, "HexaLucky"),
 		},
 	}
 	for _, provider in providers do

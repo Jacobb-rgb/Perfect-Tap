@@ -164,12 +164,12 @@ return function(T, Loader)
 	T.test("Step67: StatConfig adds, multiplies and caps", function()
 		local totals = StatConfig.combine({
 			{ DamagePct = 0.1, OreLuckMult = 2.5, Junk = 5 },
-			{ DamagePct = 0.2, OreLuckMult = 2, TwinDropChance = 0.4 },
+			{ DamagePct = 0.2, OreLuckMult = 4, TwinDropChance = 0.4 },
 			{ TwinDropChance = 0.4, WalkSpeed = 0 / 0, ThrowMult = -1 },
 			"junk",
 		})
 		T.near(totals.DamagePct, 0.3, EPS, "Add stats sum")
-		T.near(totals.OreLuckMult, 2.5, EPS, "Mult stats multiply, capped at Max (2.5 x 2 -> 2.5)")
+		T.near(totals.OreLuckMult, 8, EPS, "Mult stats multiply, capped at Max (2.5 x 4 -> 8)")
 		local mult = StatConfig.combine({ { ThrowMult = 1.2 }, { ThrowMult = 1.5 } })
 		T.near(mult.ThrowMult, 1.8, EPS, "Mult stats multiply")
 		T.near(totals.TwinDropChance, 0.5, EPS, "capped at Max")
@@ -184,7 +184,7 @@ return function(T, Loader)
 		local caps = {
 			DamagePct = 5,
 			OreLuckPct = 3,
-			OreLuckMult = 2.5,
+			OreLuckMult = 8, -- (the Hexa Lucky Forever pass, owner 2026-11-29)
 			IncomePct = 6,
 			SellPct = 4,
 			WalkSpeedPct = 1,
@@ -201,8 +201,8 @@ return function(T, Loader)
 		-- ore luck: the product is capped too, broken values are no luck
 		T.eq(StatConfig.oreLuck(0, 1), 1)
 		T.near(StatConfig.oreLuck(0.5, 2.5), 3.75, EPS)
-		T.eq(StatConfig.oreLuck(3, 2.5), StatConfig.MaxOreLuck, "the two caps multiplied")
-		T.near(StatConfig.MaxOreLuck, 10, EPS)
+		T.eq(StatConfig.oreLuck(3, 8), StatConfig.MaxOreLuck, "the two caps multiplied")
+		T.near(StatConfig.MaxOreLuck, 32, EPS, "x4 percent x the x8 multiplier cap (owner 2026-11-29)")
 		T.eq(StatConfig.oreLuck(9, 9), StatConfig.MaxOreLuck, "never past it")
 		-- Hexa Lucky is sold as "ore luck x2.5": exactly x2.5 at every OreLuckPct the caps allow
 		for _, pct in { 0, 0.15, 0.3, 0.6, 0.75, 1.05, 1.25, 1.5, 3 } do
@@ -864,11 +864,14 @@ return function(T, Loader)
 		local now, with = BoostConfig.hexaLuck(0.5)
 		T.near(now, 1.5, EPS)
 		T.near(with, 3.75, EPS)
-		local _, capped = BoostConfig.hexaLuck(3)
-		T.eq(capped, StatConfig.MaxOreLuck, "the card shows the capped luck")
+		local _, capped = BoostConfig.hexaLuck(3, 8)
+		T.eq(capped, StatConfig.MaxOreLuck, "the card shows the capped luck (the x8 pass running)")
 		T.truthy(BoostConfig.Reasons.NoEffect)
-		T.truthy(BoostConfig.OfferById.TripleLucky15.Seconds == 900, "Triple Lucky 15 min")
-		T.truthy(BoostConfig.OfferById.HexaLucky15.Seconds == 900, "Hexa Lucky 15 min")
+		-- (owner 2026-11-29) Robux buys the luck forever: a pass each, no timed Robux packs
+		T.eq(#BoostConfig.RobuxOffers, 0, "no timed Robux packs")
+		T.eq(BoostConfig.Passes.TripleLucky.Mult, 3, "Triple Lucky forever: x3")
+		T.eq(BoostConfig.Passes.HexaLucky.Mult, 8, "Hexa Lucky forever: x8")
+		T.eq(StatConfig.ById.OreLuckMult.Max, 8, "the multipliers multiply up to x8")
 	end)
 
 	local function chanceOf(list: { any }, oreId: string): number
@@ -1159,8 +1162,8 @@ return function(T, Loader)
 		for _, line in hexa.Artifacts do
 			T.eq(line.Before, line.After, "Hexa Lucky doesn't touch artifacts")
 		end
-		-- Hexa Lucky while it runs: the same odds (it only adds time)
-		local running = BoostConfig.preview({ BlasterLevel = 5, OreLuckPct = 0, OreLuckMult = 2.5, ArtifactPct = 0 }, { OreLuckMult = 2.5 })
+		-- at the multiplier cap (x8: the Hexa Lucky Forever pass) another multiplier changes nothing
+		local running = BoostConfig.preview({ BlasterLevel = 5, OreLuckPct = 0, OreLuckMult = 8, ArtifactPct = 0 }, { OreLuckMult = 2.5 })
 		T.eq(running.LuckBefore, running.LuckAfter)
 		-- the enchants: what the next tier adds once slotted
 		local enchants: any = { Owned = {}, Slots = { "", "", "", "" } }
@@ -1602,10 +1605,10 @@ return function(T, Loader)
 			{
 				"RoyalCapsule3",
 				"RoyalCapsule10",
-				"TripleLucky15",
-				"TripleLucky60",
-				"HexaLucky15",
-				"HexaLucky60",
+				"TripleLuckyForever",
+				"HexaLuckyForever",
+				"ServerLuck2x30",
+				"ServerLuck6x60",
 				"CoinsSmall",
 				"CoinsMedium",
 				"CoinsLarge",
@@ -1644,7 +1647,7 @@ return function(T, Loader)
 		T.eq(MonetizationConfig.promptStatus("RoyalCapsule1", true), "Restricted", "paid random + restricted")
 		T.eq(MonetizationConfig.promptStatus("EnchantHeartfire", true), "ComingSoon", "not random: policy doesn't matter")
 		T.eq(MonetizationConfig.promptStatus("EnchantHeartfire", false, true), "Owned")
-		T.eq(MonetizationConfig.promptStatus("HexaLucky15", false, false, true), "Full")
+		T.eq(MonetizationConfig.promptStatus("ServerLuck2x30", false, false, true), "Full")
 		T.eq(MonetizationConfig.promptStatus("Nope", false), "Unknown")
 		for _, status in { "ComingSoon", "Restricted", "Owned", "Full", "Unknown" } do
 			T.truthy(MonetizationConfig.StatusText[status], status .. " text")
@@ -1663,7 +1666,7 @@ return function(T, Loader)
 		T.falsy(MonetizationConfig.get("EnchantHeartfire").PaidRandom, "Heartfire changes no odds")
 		T.eq(MonetizationConfig.promptStatus("EnchantStarbreaker", true), "Restricted", "hidden where restricted")
 		-- every luck product says what it does in numbers
-		for _, key in { "HexaLucky15", "HexaLucky60", "EnchantStarbreaker" } do
+		for _, key in { "TripleLuckyForever", "HexaLuckyForever", "ServerLuck6x60", "EnchantStarbreaker" } do
 			T.truthy(MonetizationConfig.get(key).Description:find("new odds shown before buying", 1, true), key .. " promises the odds")
 		end
 		-- a percent bonus can hit its cap: the pass says where (Hexa's x2.5 never does: MaxOreLuck)
@@ -1722,8 +1725,8 @@ return function(T, Loader)
 		-- bigger plots' grid move (Migrations)
 		T.eq(
 			DataTemplate.Version,
-			18,
-			"no steps 6-7 bump: version 4 is the grid move, 5 the player levels, 6 one Furnace, 7 five podiums, 8 no Foundry, 9 the backpack, 10 secret ores, 11 the golems' auto-delete, 12 the HUGE golems, 13 the rarer golems' auto-delete flags, 14 Night Shift, 15 the one belt's level, 16 the Ore Feeder, 17 floors bought one by one, 18 no train"
+			19,
+			"no steps 6-7 bump: version 4 is the grid move, 5 the player levels, 6 one Furnace, 7 five podiums, 8 no Foundry, 9 the backpack, 10 secret ores, 11 the golems' auto-delete, 12 the HUGE golems, 13 the rarer golems' auto-delete flags, 14 Night Shift, 15 the one belt's level, 16 the Ore Feeder, 17 floors bought one by one, 18 no train, 19 the Golem Workers"
 		)
 		T.eq(DataTemplate.CarryLevel, nil, "CarryLevel is gone")
 		T.eq(DataTemplate.Daily, nil, "the 7-day chest streak is gone (the wheel replaced it)")

@@ -235,7 +235,7 @@ return function(T, Loader)
 		w.data.Coins = 1
 		refused(w, "BuyCoins", "HexaLucky5", "NoCoins", "too poor")
 		w.data.Coins = 1e15
-		refused(w, "BuyCoins", "HexaLucky15", "BadOffer", "a Robux pack via BuyCoins")
+		refused(w, "BuyCoins", "HexaLuckyForever", "BadOffer", "a Robux pass via BuyCoins")
 		refused(w, "BuyCoins", "Nope", "BadOffer", "unknown offer")
 		refused(w, "BuyCoins", 5, "BadOffer", "a number")
 		refused(w, "BuyCoins", nil, "BadOffer", "no id")
@@ -266,7 +266,6 @@ return function(T, Loader)
 		w.data.Boosts.HexaLuckyUntil = 0
 		local ok2, err2 = pcall(function()
 			refused(w, "BuyCoins", "HexaLucky5", "NoEffect", "no Rare ores anywhere")
-			refused(w, "BuyRobux", "HexaLucky15", "NoEffect", "no Robux pack either")
 			w.data.Coins = 0
 			T.eq(result(w, "BuyCoins", "TripleLucky5").Reason, "NoCoins", "Triple Lucky always has an effect")
 		end)
@@ -301,56 +300,51 @@ return function(T, Loader)
 
 	---------------------------------------------------------------- Robux packs
 
-	withWorld("BoostService: Robux packs are answered with PurchasePrompt and never granted", function(w)
-		w.data.Coins = 500
-		local function prompt(id: string): string
-			local answer = act(w, "BuyRobux", { Id = id })
-			T.eq(answer.Name, "PurchasePrompt", id .. ": a PurchasePrompt")
-			T.eq(answer.A.Product, BoostConfig.OfferById[id].Product)
-			return answer.A.Status
+	-- (owner 2026-11-29) no timed Robux packs any more: Robux buys the luck forever, as a pass (the Store)
+	withWorld("BoostService: the luck passes give their luck while owned; coins don't top up a luck you own", function(w)
+		T.eq(#BoostConfig.RobuxOffers, 0, "no Robux packs in the Boosts window")
+		for _, id in { "TripleLucky15", "HexaLucky60", "TripleLuckyForever", "x" } do
+			T.eq(act(w, "BuyRobux", { Id = id }).A.Reason, "BadOffer", id .. ": nothing to buy via BuyRobux")
 		end
-		-- placeholders: Coming soon, nothing prompted, nothing granted
-		for _, offer in BoostConfig.RobuxOffers do
-			T.eq(prompt(offer.Id), "ComingSoon", offer.Id)
+		T.eq(#w.prompts, 0, "no prompt")
+		-- the passes: their perk gives the kind's stat at Mult
+		for kindId, pass in BoostConfig.Passes do
+			local product = MonetizationConfig.Products[pass.Key]
+			T.truthy(product and product.Kind == "GamePass" and product.PaidRandom, pass.Key .. ": a paid random game pass")
+			T.truthy(string.find(product.Description, "new odds shown before buying", 1, true) ~= nil, pass.Key .. " promises the odds")
+			T.eq(product.Boost, kindId, pass.Key .. ": its luck")
 		end
-		T.eq(#w.prompts, 0, "no MarketplaceService prompt")
-		T.eq(w.data.Boosts.HexaLuckyUntil, 0, "never granted")
-		T.eq(w.data.Boosts.TripleLuckyUntil, 0)
-		T.eq(w.data.Coins, 500, "no coins taken")
-		T.eq(w.changed, 0, "no save change")
-		-- a live product id but no receipt handler yet (step 8): Coming soon, never prompted
-		MonetizationConfig.Products.HexaLucky15.Id = 4242
-		T.eq(Receipts.ready(), false, "no receipt handler before step 8")
-		T.eq(prompt("HexaLucky15"), "ComingSoon", "live id, receipts not ready")
-		T.eq(#w.prompts, 0, "nobody pays Robux for nothing")
-		-- step 8 turns the gate on: the prompt is shown
-		Receipts.setReady(true)
-		T.eq(w.receiptsPublished, true, "the clients learn it (ReplicatedStorage attribute)")
-		T.eq(prompt("HexaLucky15"), "Prompted")
-		T.eq(#w.prompts, 1, "prompted once")
-		T.eq(w.prompts[1].Product.Id, 4242, "with the id from MonetizationConfig")
-		T.eq(w.data.Boosts.HexaLuckyUntil, 0, "still not granted (step 8 does that)")
-		-- restricted players: Restricted, no prompt
-		Policy._test.reset()
-		w.restricted = true
-		T.eq(prompt("HexaLucky15"), "Restricted")
-		T.eq(#w.prompts, 1, "no new prompt")
-		-- a pack that would pass the cap: Full
-		Policy._test.reset()
-		w.restricted = false
-		w.data.Boosts.HexaLuckyUntil = NOW + BoostConfig.MaxStackSeconds - 60
-		T.eq(prompt("HexaLucky15"), "Full")
-		T.eq(#w.prompts, 1)
-		-- a prompt that fails is answered too
-		boost.setPrompter(function()
-			error("MarketplaceService down")
+		T.eq(MonetizationConfig.Products.TripleLuckyForever.Robux, 80, "Triple Lucky forever: 80 R$")
+		T.eq(MonetizationConfig.Products.HexaLuckyForever.Robux, 300, "Hexa Lucky forever: 300 R$")
+		T.eq(next(BoostConfig.passStats(function()
+			return false
+		end)), nil, "no pass: nothing")
+		local both = BoostConfig.passStats(function()
+			return true
 		end)
-		w.data.Boosts.HexaLuckyUntil = 0
-		T.eq(prompt("HexaLucky15"), "Unknown", "a failed prompt")
-		-- bad ids
-		T.eq(act(w, "BuyRobux", { Id = "HexaLucky5" }).A.Reason, "BadOffer", "a coin offer via BuyRobux")
-		T.eq(act(w, "BuyRobux", { Id = "x" }).A.Reason, "BadOffer")
-		T.eq(act(w, "BuyRobux", "HexaLucky15").A.Reason, "BadOffer", "a bare string")
+		T.eq(both.CapsuleLuckMult, 3)
+		T.eq(both.OreLuckMult, 8)
+		-- an owner's coin top-up of the same luck is refused (it would buy nothing)
+		w.data.Coins = 1e15
+		w.player.attrs.Perk_HexaLucky = true
+		refused(w, "BuyCoins", "HexaLucky5", "Forever", "Hexa Lucky forever owned")
+		T.eq(result(w, "BuyCoins", "TripleLucky5").Ok, true, "the other luck still sells")
+		w.player.attrs.Perk_HexaLucky = nil
+		T.eq(result(w, "BuyCoins", "HexaLucky5").Ok, true, "without the pass it sells")
+		-- the Boosts window says FOREVER for an owner
+		local owner = {
+			Coins = 1e15,
+			BlasterLevel = 5,
+			Boosts = { TripleLuckyUntil = 0, HexaLuckyUntil = 0 },
+			Bonuses = { OreLuckPct = 0, OreLuckMult = 8, ArtifactPct = 0 },
+			Perks = { ForgeVip = false, HexaLucky = true },
+		}
+		local cards = BoostView.cards(owner, 1e15, NOW, false)
+		local hexa = cards[2]
+		T.eq(hexa.Kind, "HexaLucky")
+		T.truthy(hexa.Active, "active forever")
+		T.eq(hexa.Status, "ACTIVE: forever (your pass)")
+		T.eq(hexa.Offers[1].Reason, "Forever", "the coin top-up says why")
 	end)
 
 	withWorld("BoostService: promptPurchase is the one prompt path (owned, full, coin packs off)", function(w)
@@ -452,9 +446,8 @@ return function(T, Loader)
 		local r = result(w, "BuyCoins", "TripleLucky5")
 		T.eq(r.Ok, false)
 		T.eq(r.Reason, "ComingSoon", "coins: coming soon")
-		MonetizationConfig.Products.TripleLucky15.Id = 99
-		local r2 = result(w, "BuyRobux", "TripleLucky15")
-		T.eq(r2.Reason, "ComingSoon", "Robux: coming soon even with a live id")
+		local r2 = result(w, "BuyRobux", "TripleLucky5")
+		T.eq(r2.Reason, "BadOffer", "Robux: no pack to buy (the passes are in the Store)")
 		T.eq(#w.prompts, 0, "no prompt")
 		T.eq(w.data.Coins, 1e12, "no coins taken")
 		for key, value in before do
@@ -499,7 +492,7 @@ return function(T, Loader)
 
 	withWorld("BoostService: fuzz (junk requests, time passing): one answer each, nothing lost or duplicated", function(w)
 		local rng = Rng.new(4242)
-		local ids = { "HexaLucky5", "TripleLucky5", "HexaLucky15", "TripleLucky60", "Nope", "", 7, nil :: any }
+		local ids = { "HexaLucky5", "TripleLucky5", "HexaLuckyForever", "TripleLucky60", "Nope", "", 7, nil :: any }
 		local actions = { "BuyCoins", "BuyRobux", "BuyCoins", "Junk" }
 		local spent = 0
 		for _ = 1, 400 do
@@ -621,23 +614,12 @@ return function(T, Loader)
 			T.eq(#card.Offers, 0, "coin packs on: coin boosts are paid random items too")
 		end
 		MonetizationConfig.CoinPacksEnabled = false
-		-- a live product: its price in R$
-		MonetizationConfig.Products.TripleLucky15.Id = 99
-		local card = BoostView.cards(state(), 0, NOW, false)[1]
-		MonetizationConfig.Products.TripleLucky15.Id = 0
-		T.eq(card.Offers[2].Text, `+15 MIN{BoostView.Separator}39 R$`)
-		T.truthy(card.Offers[2].CanBuy)
-		-- ...but only once step 8's receipts gate is on (the controllers pass soonNow)
-		MonetizationConfig.Products.TripleLucky15.Id = 99
-		local waiting = BoostView.cards(state(), 0, NOW, false, BoostView.soonNow(nil, nil))[1]
-		local ready = BoostView.cards(state(), 0, NOW, false, BoostView.soonNow(nil, true))[1]
-		MonetizationConfig.Products.TripleLucky15.Id = 0
-		T.eq(waiting.Offers[2].Text, `+15 MIN{BoostView.Separator}COMING SOON`, "live id, no receipt handler yet")
-		T.falsy(waiting.Offers[2].CanBuy)
-		T.eq(waiting.Offers[2].Reason, "ComingSoon")
-		T.truthy(waiting.Offers[1].CanBuy == card.Offers[1].CanBuy, "the coin offer doesn't wait for receipts")
-		T.eq(ready.Offers[2].Text, `+15 MIN{BoostView.Separator}39 R$`, "receipts ready: sold")
-		T.truthy(ready.Offers[2].CanBuy)
+		-- (owner 2026-11-29) only coin top-ups in the window: Robux buys the luck forever in the Store
+		for _, card in BoostView.cards(state(), 0, NOW, false) do
+			for _, offer in card.Offers do
+				T.falsy(offer.Robux, "no Robux pack in the Boosts window")
+			end
+		end
 		-- Hexa Lucky's key line: the luck without and with it
 		local hexa = BoostView.cards(state(), 0, NOW, false)[2]
 		local without, with = BoostConfig.hexaLuck(0.15)

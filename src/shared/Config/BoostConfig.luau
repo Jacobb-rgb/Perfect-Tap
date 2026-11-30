@@ -171,6 +171,7 @@ BoostConfig.LuckPower = {
 BoostConfig.Reasons = {
 	BadOffer = "That boost isn't sold here",
 	Full = "That boost already has 2 hours left",
+	Forever = "You have this luck forever (its pass): a boost adds nothing",
 	CoinLimit = "Coins top a boost up only when less than 10 minutes are left",
 	NoCoins = "Not enough coins",
 	NoEffect = "No effect yet: none of your mines has Rare ores (only the tiny ??? Secret chance would rise)",
@@ -207,12 +208,42 @@ BoostConfig.CoinOffers = {
 	{ Id = "HexaLucky5", Boost = "HexaLucky", Seconds = 300, ForgeShare = 0.02, MinPrice = 2500 },
 } :: { Offer }
 
-BoostConfig.RobuxOffers = {
-	{ Id = "TripleLucky15", Boost = "TripleLucky", Seconds = 900, Product = "TripleLucky15" },
-	{ Id = "TripleLucky60", Boost = "TripleLucky", Seconds = 3600, Product = "TripleLucky60" },
-	{ Id = "HexaLucky15", Boost = "HexaLucky", Seconds = 900, Product = "HexaLucky15" },
-	{ Id = "HexaLucky60", Boost = "HexaLucky", Seconds = 3600, Product = "HexaLucky60" },
-} :: { Offer }
+-- (owner 2026-11-29: no more timed Robux packs; Robux buys the luck forever, BoostConfig.Passes)
+BoostConfig.RobuxOffers = {} :: { Offer }
+
+--[[
+	The forever luck passes (owner 2026-11-29: "they buy them forever"): a game pass
+	(MonetizationConfig Key, Grant "Perks") whose Perk gives the kind's Stat at Mult while
+	owned (BoostService's Bonuses provider "LuckPasses", passStats). Mult stats multiply
+	with the timed boosts and Server Luck up to their caps (StatConfig: CapsuleLuckMult x3,
+	OreLuckMult x8), so a pass owner gets nothing more from a timed boost of the same kind:
+	BoostService refuses a coin buy of it ("Forever").
+]]
+export type Pass = { Kind: string, Perk: string, Key: string, Mult: number }
+BoostConfig.Passes = {
+	TripleLucky = { Kind = "TripleLucky", Perk = "TripleLucky", Key = "TripleLuckyForever", Mult = 3 },
+	HexaLucky = { Kind = "HexaLucky", Perk = "HexaLucky", Key = "HexaLuckyForever", Mult = 8 },
+} :: { [string]: Pass }
+for kindId, pass in BoostConfig.Passes do
+	local product = MonetizationConfig.Products[pass.Key]
+	assert(BoostConfig.Kinds[kindId] and pass.Kind == kindId, "BoostConfig: bad pass " .. kindId)
+	assert(
+		product and product.Kind == "GamePass" and product.Perks and table.find(product.Perks, pass.Perk) and product.Mult == pass.Mult,
+		"BoostConfig: the pass product doesn't match " .. pass.Key
+	)
+end
+
+-- The stats the luck passes give a player who `has` their perks (BoostService's provider).
+function BoostConfig.passStats(has: (perk: string) -> boolean): { [string]: number }
+	local out: { [string]: number } = {}
+	for kindId, pass in BoostConfig.Passes do
+		if has(pass.Perk) then
+			local stat = BoostConfig.Kinds[kindId].Stat
+			out[stat] = (out[stat] or 1) * pass.Mult
+		end
+	end
+	return out
+end
 
 BoostConfig.OfferById = {} :: { [string]: Offer }
 for _, list in { BoostConfig.CoinOffers, BoostConfig.RobuxOffers } do

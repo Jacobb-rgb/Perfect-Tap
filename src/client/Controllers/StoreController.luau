@@ -343,9 +343,9 @@ local function refresh()
 		end
 		StoreView.setCard(view, id, key, cardState)
 	end
-	-- Server Luck running: how long is left (a buy adds 15 minutes)
+	-- Server Luck running: which tier and how long is left
 	local left = serverLuckLeft()
-	StoreView.setNote(view, "ServerLuck", if left > 0 then `On now: {math.ceil(left / 60)} min left` else "")
+	StoreView.setNote(view, "ServerLuck", if left > 0 then `On now: x{BoostView.serverLuck()}, {math.ceil(left / 60)} min left` else "")
 	local income = player:GetAttribute("IncomePerSec")
 	StoreView.setCoins(view, if type(income) == "number" then income else 0)
 	refreshBanner(view)
@@ -428,19 +428,26 @@ local function oddsFor(product: MonetizationConfig.Product): { string }
 		return lines
 	end
 	if product.Boost == "HexaLucky" then
-		return luckLines({ OreLuckMult = BoostConfig.Kinds.HexaLucky.Mult })
+		-- (the Hexa Lucky Forever pass: its own multiplier, x8)
+		return luckLines({ OreLuckMult = product.Mult or BoostConfig.Kinds.HexaLucky.Mult })
 	end
 	if product.ServerBoost == "Luck" then
-		local left = serverLuckLeft()
-		if left > 0 then
-			-- running already: a buy adds time, the odds stay
-			local lines = { `Server Luck is on ({math.ceil(left / 60)} min left): this adds 15 minutes, the odds stay the same.` }
+		local mult = product.Mult or 2
+		local active = BoostView.serverLuck()
+		local minutes = math.floor((product.Seconds or 0) / 60 + 0.5)
+		if active >= mult then
+			-- a tier as high or higher runs: this buy adds time to x<mult>, the odds now stay
+			local left = serverLuckLeft()
+			local lines = {
+				`Server Luck x{active} is on ({math.ceil(left / 60)} min left): this adds {minutes} min of x{mult}, which counts once nothing higher runs. The odds now stay the same:`,
+			}
 			for _, line in luckLines({}) do
 				table.insert(lines, line)
 			end
 			return lines
 		end
-		return luckLines({ OreLuckMult = BoostView.ServerLuckMult })
+		-- (the tiers don't stack: the higher one replaces the one running)
+		return luckLines({ OreLuckMult = mult / active })
 	end
 	if product.Enchant then
 		return CardOdds.enchantLines(state(), product.Enchant, os.time(), soonNow())
@@ -1047,7 +1054,7 @@ function StoreController.start()
 					local by = ReplicatedStorage:GetAttribute("ServerLuckBy")
 					local clock = string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60))
 					local short = hud and hud.Gui:GetAttribute("ShortLuck") == true
-					label.Text = `Server Luck x{BoostView.ServerLuckMult} · {clock}`
+					label.Text = `Server Luck x{BoostView.serverLuck()} · {clock}`
 						.. (if not short and type(by) == "string" and by ~= "" then ` · thanks {by}` else "")
 				end
 				task.wait(if left > 0 then 0.5 else 2)

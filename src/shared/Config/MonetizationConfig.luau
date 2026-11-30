@@ -150,6 +150,7 @@ export type Product = {
 	MaxLevel: number?, -- within MinLevel..MaxLevel (the price band; VaultService)
 	ServerBoost: string?, -- Grant "ServerBoost": the server-wide effect ("Luck")
 	WeaponId: string?, -- Grant "RebirthWeapon": the StarBlasterData id it gives
+	Mult: number?, -- Grant "ServerBoost": the tier's ore luck multiplier; the luck passes: the luck they give
 	Spins: number?, -- Grant "WheelSpins": bought spins of the Spin & Win wheel (WheelService)
 	Golem: string?, -- Grant "StarterPack": the GolemConfig kind it gives (one, fixed: not random)
 	PodiumSkin: string?, -- Grant "StarterPack": the ArtifactConfig.PodiumSkins id it unlocks
@@ -409,54 +410,35 @@ local LIST: { Product } = {
 		Capsule = "Dragonforge",
 		Count = 50,
 	},
-	---------------------------------------------------------------- luck boosts
+	---------------------------------------------------------------- the luck passes (forever)
+	-- (owner 2026-11-29: "they buy them forever": game passes, no more 15 min / 1 h packs.
+	-- Their perk gives the luck while owned: BoostConfig.Passes, BoostService's "LuckPasses"
+	-- provider. Boost names the luck it gives (the odds panels), Mult how much.)
 	{
-		Key = "TripleLucky15",
-		Grant = "Boost",
-		Kind = "Product",
+		Key = "TripleLuckyForever",
+		Grant = "Perks",
+		Kind = "GamePass",
 		Id = 0,
-		Robux = 39,
-		Name = "Triple Lucky (15 min)",
-		Description = "Golem capsules: the rarest golems are 3 times as likely for 15 minutes (new odds shown before buying).",
+		Robux = 80,
+		Name = "Triple Lucky Forever",
+		Description = "Golem eggs: the rarest golems in every egg are 3 times as likely, forever (new odds shown before buying).",
 		PaidRandom = true,
+		Perks = { "TripleLucky" },
 		Boost = "TripleLucky",
-		Seconds = 900,
+		Mult = 3,
 	},
 	{
-		Key = "TripleLucky60",
-		Grant = "Boost",
-		Kind = "Product",
+		Key = "HexaLuckyForever",
+		Grant = "Perks",
+		Kind = "GamePass",
 		Id = 0,
-		Robux = 129,
-		Name = "Triple Lucky (1 hour)",
-		Description = "Golem capsules: the rarest golems are 3 times as likely for 1 hour (new odds shown before buying).",
+		Robux = 300,
+		Name = "Hexa Lucky Forever",
+		Description = "Mining: ore luck x8 forever. Rare ores weigh x8, Epic x23, Legendary x64 and Mythic x181 (new odds shown before buying). Ore luck multipliers multiply, up to x8 in all.",
 		PaidRandom = true,
-		Boost = "TripleLucky",
-		Seconds = 3600,
-	},
-	{
-		Key = "HexaLucky15",
-		Grant = "Boost",
-		Kind = "Product",
-		Id = 0,
-		Robux = 39,
-		Name = "Hexa Lucky (15 min)",
-		Description = "Mining: ore luck x2.5 for 15 minutes. Rare ores weigh x2.5, Epic x4, Legendary x6.3, Mythic x9.9 (new odds shown before buying).",
-		PaidRandom = true,
+		Perks = { "HexaLucky" },
 		Boost = "HexaLucky",
-		Seconds = 900,
-	},
-	{
-		Key = "HexaLucky60",
-		Grant = "Boost",
-		Kind = "Product",
-		Id = 0,
-		Robux = 129,
-		Name = "Hexa Lucky (1 hour)",
-		Description = "Mining: ore luck x2.5 for 1 hour. Rare ores weigh x2.5, Epic x4, Legendary x6.3, Mythic x9.9 (new odds shown before buying).",
-		PaidRandom = true,
-		Boost = "HexaLucky",
-		Seconds = 3600,
+		Mult = 8,
 	},
 	---------------------------------------------------------------- the two rarest enchants (one-time: game passes)
 	{
@@ -590,19 +572,6 @@ local LIST: { Product } = {
 		MinLevel = 10,
 		MaxLevel = 10,
 	},
-	---------------------------------------------------------------- server luck
-	{
-		Key = "ServerLuck15",
-		Grant = "ServerBoost",
-		Kind = "Product",
-		PaidRandom = true, -- better ore odds
-		Id = 0,
-		Robux = 49,
-		Name = "Server Luck",
-		Description = "x2 ore luck for everyone on this server while it runs: +15 minutes each time. With Hexa Lucky on, the bigger one counts.",
-		ServerBoost = "Luck",
-		Seconds = 900,
-	},
 	---------------------------------------------------------------- Spin & Win wheel spins
 	-- (owner 2026-10-20: "yes, sell spins for Robux"; the left BUY SPINS panel
 	-- of the wheel screen). A bought spin turns the same wheel as the free
@@ -645,6 +614,35 @@ local LIST: { Product } = {
 		Spins = 10,
 	},
 }
+-- Server Luck (ServerBoostService; owner 2026-11-29: four tiers, each for 30 minutes or 1
+-- hour): x Mult ore luck for everyone on this server while it runs. The highest tier
+-- running counts; ore luck multipliers multiply up to x8 in all. Keys ServerLuck<Mult>x<Minutes>.
+MonetizationConfig.ServerLuckTiers = { 2, 3, 5, 6 }
+local SERVER_LUCK_PRICES = {
+	[2] = { [30] = 49, [60] = 89 },
+	[3] = { [30] = 79, [60] = 149 },
+	[5] = { [30] = 149, [60] = 269 },
+	[6] = { [30] = 199, [60] = 349 },
+} :: { [number]: { [number]: number } }
+for _, mult in MonetizationConfig.ServerLuckTiers do
+	for _, minutes in { 30, 60 } do
+		local time = if minutes == 60 then "1 hour" else `{minutes} minutes`
+		table.insert(LIST, {
+			Key = `ServerLuck{mult}x{minutes}`,
+			Grant = "ServerBoost",
+			Kind = "Product",
+			PaidRandom = true, -- better ore odds
+			Id = 0,
+			Robux = SERVER_LUCK_PRICES[mult][minutes],
+			Name = `Server Luck x{mult}`,
+			Description = `x{mult} ore luck for everyone on this server while it runs: +{time} each time. The highest Server Luck running counts; ore luck multipliers multiply, up to x8 in all (new odds shown before buying).`,
+			ServerBoost = "Luck",
+			Mult = mult,
+			Seconds = minutes * 60,
+		})
+	end
+end
+
 -- the five STAR blasters (StarBlasterData): one-time passes, kept through every rebirth;
 -- they open at their rebirth count (a pass bought earlier waits). Keys StarComet ... StarSingularity.
 for _, star in StarBlasterData.List do
