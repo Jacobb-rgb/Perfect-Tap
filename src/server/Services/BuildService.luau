@@ -23,8 +23,8 @@
 	- Stored items live in the Ore Pen on the base yard (design v2), so no
 	  machine is needed to reach them.
 	- StateService gets Placed {{Id,X,Z,R,L?}} and Build {MachineSlots,
-	  ConveyorSlots, MachinesUsed, ConveyorsUsed} for the HUD and the
-	  build-mode ghost.
+	  ConveyorSlots, MachinesUsed, ConveyorsUsed, WorkerSlots} for the HUD
+	  and the build-mode ghost.
 ]]
 
 local Players = game:GetService("Players")
@@ -310,6 +310,7 @@ local function provide(player: Player, data: { [string]: any }, snapshot: { [str
 		ConveyorSlots = limits.Conveyors,
 		MachinesUsed = machines,
 		ConveyorsUsed = conveyors,
+		WorkerSlots = limits.Workers, -- golem slots (WorkerConfig.slots: 4, 6 with the pass)
 	}
 end
 

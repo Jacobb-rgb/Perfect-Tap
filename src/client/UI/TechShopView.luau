@@ -64,6 +64,8 @@ local UIConfig = require(Shared.Config.UIConfig)
 local EconomyConfig = require(Shared.Config.EconomyConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local MachineData = require(Shared.Config.MachineData)
+local WorkerConfig = require(Shared.Config.WorkerConfig)
+local WorkerLogic = require(Shared.Workers.WorkerLogic)
 local Theme = require(Shared.Config.UITheme)
 local PopTheme = require(Shared.Config.PopTheme)
 local IconAssets = require(Shared.Config.IconAssets)
@@ -338,6 +340,7 @@ TechShopView.CategoryColors = {
 	Selling = rgb(240, 196, 60),
 	Power = rgb(120, 220, 120),
 	Droppers = rgb(190, 110, 255),
+	Workers = rgb(120, 190, 70), -- the Golem Pad (moss green)
 } :: { [string]: Color3 }
 
 type Metrics = {
@@ -669,6 +672,17 @@ end
 	rest). nil for a machine that needs no slot. A warning only: buying is
 	still allowed.
 ]]
+-- Golem slots the State says the player has (BuildService: Build.WorkerSlots; without
+-- it the base slots), and the golems owned (WorkerLogic.owned: every Golem Pad).
+function TechShopView.golemSlots(rawState: any): (number, number)
+	local state = safeState(rawState)
+	local build = state.Build
+	local slots = if type(build) == "table" and type(build.WorkerSlots) == "number"
+		then num(build.WorkerSlots)
+		else WorkerConfig.BaseSlots
+	return WorkerLogic.owned(state), slots
+end
+
 function TechShopView.slotText(rawState: any, machine: MachineData.Machine): (string?, boolean)
 	if machine.SlotFree and not machine.IsConveyor then
 		return nil, false
@@ -741,6 +755,17 @@ local function machineCard(entry: EconomyConfig.TechItem, state: { [string]: any
 	end
 	-- the slot use, red when one more would not fit (a warning: buying still works)
 	local slotText, slotsFull = TechShopView.slotText(state, machine)
+	-- a Golem Worker: "Golem Slots: 3 / 4", and no BUY past the golem slots (the
+	-- server refuses it: ShopService "NoGolemSlots")
+	if machine.Id == WorkerConfig.MachineId then
+		local golems, golemSlots = TechShopView.golemSlots(state)
+		slotText = WorkerConfig.slotsText(golems, golemSlots)
+		slotsFull = golems >= golemSlots
+		if slotsFull and buys[1].Price ~= nil then
+			-- (the price stays shown: what the next golem would cost)
+			buys[1] = { Text = buys[1].Text, Count = 1, Price = buys[1].Price, Reason = "NoGolemSlots", CanBuy = false }
+		end
+	end
 	-- (a belt type you don't have yet with other belts waiting says it short: that slot text is long)
 	local short = machine.IsConveyor and slotText ~= nil and string.find(slotText, "waiting", 1, true) ~= nil
 	local detail = if owned == 0 and placed == 0
@@ -1312,7 +1337,7 @@ TechShopView.Paint = "Yellow" -- the header band: the shop's colour (LightSkin.B
 TechShopView.TabPaints = { Machines = "Orange", Upgrades = "Blue", Automation = "Purple" } :: { [string]: string }
 -- the cards' paints: a machine (and its upgrades) by category, the rest by item
 TechShopView.CategoryPaints =
-	{ Processing = "Orange", Logistics = "Blue", Selling = "Green", Power = "Teal", Droppers = "Purple" } :: { [string]: string }
+	{ Processing = "Orange", Logistics = "Blue", Selling = "Green", Power = "Teal", Droppers = "Purple", Workers = "Green" } :: { [string]: string }
 TechShopView.ItemPaints = { Bellows = "Pink", Slots = "Purple", Billboard = "Purple" } :: { [string]: string }
 
 local WHITE = Color3.new(1, 1, 1)

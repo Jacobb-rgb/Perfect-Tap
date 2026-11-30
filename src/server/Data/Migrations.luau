@@ -264,11 +264,12 @@ local ItemData = require(Shared.Config.ItemData)
 local MachineData = require(Shared.Config.MachineData)
 local MineFloors = require(Shared.Config.MineFloors)
 local OreData = require(Shared.Config.OreData)
+local WorkerLogic = require(Shared.Workers.WorkerLogic)
 local DataTemplate = require(script.Parent.DataTemplate)
 
 local Migrations = {}
 
-Migrations.Latest = 18 -- 18: no train (data.Train, the Direct Unload level and the Express Rails perk go once, paid back, see run()); 5: the player LEVEL record (repaired below on every load); 6: one Furnace, a Crusher once; 7: five podiums (3 free); 8: no Foundry; 9: the backpack; 10: secret ores (no step: new ore ids a save can name, so an older server refuses the save; Stats.SecretsFound comes in by reconcile); 11: the golems' auto-delete (a no-op step, see run()); 12: the HUGE golems (no step: new golem kinds a save can name, so an older server refuses the save); 13: the auto-delete flags of the golems that got rarer go once; 14: Night Shift's crate (no step: a new field, so an older server refuses the save; data.NightShift is repaired below on every load); 15: the one belt's level (no step: MachineUpgrades.Conveyor.Speed is a new value a save can name, so an older server, where a bought level would run at 1x, refuses the save); 16: the Ore Feeder (no step: a new machine id, its queue and its Capacity level are names a save can hold, so an older server refuses the save); 17: floors bought one by one (Upgrades.Floors; an old bought Upgrades.Elevator owns every floor with a price, on every load, see run())
+Migrations.Latest = 19 -- 19: the Golem Workers (no step: a new record and machine id a save can name, so an older server refuses the save; data.Workers is matched to the Golem Pads on every load, WorkerLogic.reconcile); 18: no train (data.Train, the Direct Unload level and the Express Rails perk go once, paid back, see run()); 5: the player LEVEL record (repaired below on every load); 6: one Furnace, a Crusher once; 7: five podiums (3 free); 8: no Foundry; 9: the backpack; 10: secret ores (no step: new ore ids a save can name, so an older server refuses the save; Stats.SecretsFound comes in by reconcile); 11: the golems' auto-delete (a no-op step, see run()); 12: the HUGE golems (no step: new golem kinds a save can name, so an older server refuses the save); 13: the auto-delete flags of the golems that got rarer go once; 14: Night Shift's crate (no step: a new field, so an older server refuses the save; data.NightShift is repaired below on every load); 15: the one belt's level (no step: MachineUpgrades.Conveyor.Speed is a new value a save can name, so an older server, where a bought level would run at 1x, refuses the save); 16: the Ore Feeder (no step: a new machine id, its queue and its Capacity level are names a save can hold, so an older server refuses the save); 17: floors bought one by one (Upgrades.Floors; an old bought Upgrades.Elevator owns every floor with a price, on every load, see run())
 
 export type Report = { Moved: number, Dropped: number }
 
@@ -1628,6 +1629,10 @@ function Migrations.run(data: { [string]: any }, now: number?): Report
 		packs.Equipped = BackpackData.StarterId
 		report.Dropped += 1
 	end
+
+	-- Golem Workers (Version 19): one whole record per Golem Pad owned, each placed
+	-- pad naming its golem (after the machines and the inventory are clean above)
+	WorkerLogic.reconcile(data)
 
 	local version = data.Version
 	if type(version) ~= "number" or version ~= version or version < Migrations.Latest then

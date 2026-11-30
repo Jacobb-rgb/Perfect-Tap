@@ -132,6 +132,7 @@ BuildView.CategoryColors = {
 	Selling = rgb(110, 214, 92),
 	Power = rgb(250, 204, 70),
 	Droppers = rgb(190, 110, 255),
+	Workers = rgb(120, 190, 70), -- the Golem Pad (moss green)
 } :: { [string]: Color3 }
 
 -- The Deck / Ground toggle's text for each layer (BuildView.setLayer).

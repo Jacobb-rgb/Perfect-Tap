@@ -1321,3 +1321,30 @@ What to test in Studio:
    A daily or weekly "Put N ores in your Ore Pen" counts ore thrown in or put in with Put In.
 6. An old save with ore on the train and bought train levels: after joining the ore is in the pen and the
    coins are higher by what the levels cost.
+
+## Golem Workers, phase 2: owning and placing (2026-11-30)
+
+Plan: docs/plans/GOLEM_WORKERS_PLAN.md. New: WorkerConfig, Workers/WorkerLogic, WorkerService, WorkerController,
+WorkerBuilder, the `GolemPad` machine, save Version 19 (`data.Workers`), tests/Workers.spec.luau (11 tests).
+
+How it works: a golem is bought in the Tech shop as a **Golem Worker** (the `GolemPad` machine, one per buy, the
+price 250K / 4M / 60M / 900M / 12B / 150B by golems owned). The pad ledger (placed + build menu) is the number of
+golems; `WorkerLogic.reconcile` keeps one record per pad on every load and after every buy and never deletes a
+record. A placed pad's `C` names its golem (`WorkerLogic.linkPad`). Pads use no machine slot; the golem slots (4,
+6 with the `WorkerSlots` perk) cap buying ("NoGolemSlots") and placing ("WorkerLimit"). The server builds only the
+pad; each client builds the golem on the pad's Home from the pad's attributes (WorkerController, near the camera).
+
+Checked: the golem slot cap can't be passed by a second request (quote, slot check, spend and write in one step
+with no yield); a broken save can't duplicate a golem (records are cleaned, Ids unique, links one per pad) or
+lose one (records past the pads give pads back); a client can't pick the price (server quote) or the golem a pad
+holds (server link). Not yet: the +2 slots pass entry in MonetizationConfig (another chat is editing that file).
+
+### What to test in Studio
+1. Tech shop (UPGRADES stall or BUILD → SHOP): the first card is **Golem Worker** with `Golem Slots: 0 / 4`
+   and 250K. Buy it: the toast says to open BUILD, the card now says `1 / 4` and 4M.
+2. BUILD: place the Golem Pad on your plot. A mossy stone golem stands on it, a glowing ring under it, a stone
+   console at the front corner. Your machine slot count does not change.
+3. Buy and place 4 golems. A 5th buy is refused ("All your golem slots are used").
+4. Pick a pad up and place it again: the same golem comes back. Move a pad: the golem moves with it.
+5. Leave and rejoin: the pads, the golems and the shop price are as before.
+6. Another player near your plot sees your golems; walk far away and back: they vanish and come back.

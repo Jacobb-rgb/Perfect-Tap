@@ -79,6 +79,29 @@ return function(T, Loader)
 		for _, pack in BackpackData.List do
 			d.Backpacks.Owned[pack.Id] = true
 		end
+		-- Golem Workers: every golem there is, each with a full top-level sack of
+		-- different ores (WorkerConfig; WorkerLogic.clean keeps ore keys only)
+		local WorkerConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.WorkerConfig")
+		local top = #WorkerConfig.Sacks
+		for id = 1, WorkerConfig.MaxWorkers do
+			local load = {}
+			for oreId in OreData.ById do
+				for _, grade in ItemData.Grades do
+					load[ItemData.storageKey({ K = "Clean", O = oreId, G = grade.Id })] = 1000
+				end
+				load[ItemData.storageKey({ K = "Raw", O = oreId })] = 1000
+			end
+			table.insert(d.Workers.List, {
+				Id = id,
+				Sack = top,
+				Floor = string.rep("F", 32),
+				Load = load,
+				State = "Returning",
+				Since = 1760000000,
+				Seed = 4294967295,
+				Luck = 123.456789,
+			})
+		end
 		for id in OreData.ById do
 			d.Discovered[id] = true
 			d.KeepList[id] = true

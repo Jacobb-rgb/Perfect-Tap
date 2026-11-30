@@ -217,6 +217,8 @@ elseif sceneName == "lobby_blockout" then
 	require("./lib/lobby_blockout").build(Loader, workspace)
 elseif sceneName == "machines" then
 	require("./lib/machines_gallery").build(Loader, workspace) -- every machine on a plot pad (Kenney Factory Kit style)
+elseif sceneName == "golem_workers" then -- Golem Pads with their golems, sacks empty / half / full (tools/lune/lib/golem_workers_preview.luau)
+	require("./lib/golem_workers_preview").build(Loader, workspace)
 elseif sceneName == "furnace_tiers" then -- the one Furnace at its four tiers (tools/lune/lib/furnace_tiers.luau)
 	require("./lib/furnace_tiers").build(Loader, workspace)
 elseif sceneName == "kit_showroom" then -- every roster machine in rows (tools/lune/lib/kit_showroom.luau)

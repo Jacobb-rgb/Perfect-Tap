@@ -60,8 +60,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EconomyConfig = require(Shared.Config.EconomyConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local MachineData = require(Shared.Config.MachineData)
+local WorkerConfig = require(Shared.Config.WorkerConfig)
 local PromptConfig = require(Shared.Config.PromptConfig)
 local Placement = require(Shared.Machines.Placement)
+local WorkerLogic = require(Shared.Workers.WorkerLogic)
 local Net = require(Shared.Net)
 local Guard = require(script.Parent.Parent.Guard)
 local Perks = require(script.Parent.Parent.Perks)
@@ -304,6 +306,11 @@ function ShopService.buy(player: Player, entry: TechItem, count: any?, level: an
 	if price == nil then
 		return false, reason or "BadItem", nil
 	end
+	-- a Golem Worker: no more golems than golem slots (the "+2 Golem Slots" pass adds 2)
+	local golem = entry.Kind == "Machine" and entry.Machine == WorkerConfig.MachineId
+	if golem and WorkerLogic.owned(data) >= WorkerConfig.slots(Perks.has(player, WorkerConfig.PassPerk)) then
+		return false, "NoGolemSlots", nil
+	end
 	-- prepare the write target first: nothing below the spend can fail
 	local machineCount = if entry.Kind == "Machine" then (if count == nil then 1 else count :: number) else 1
 	local slot: { [string]: any }? = nil
@@ -324,6 +331,10 @@ function ShopService.buy(player: Player, entry: TechItem, count: any?, level: an
 	-- paid: grant in the same step (no yield since the quote)
 	if entry.Kind == "Machine" then
 		Placement.addInventory(data, entry.Machine :: string, machineCount)
+		if golem then
+			-- the golem's record comes with its pad, in the same step (WorkerLogic)
+			WorkerLogic.reconcile(data)
+		end
 	elseif slot then
 		slot[key] = newLevel
 	end

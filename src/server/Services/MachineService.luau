@@ -52,6 +52,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DropperConfig = require(Shared.Config.DropperConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local MachineData = require(Shared.Config.MachineData)
+local WorkerConfig = require(Shared.Config.WorkerConfig)
 local MachineBuilder = require(Shared.Builders.MachineBuilder)
 local Grid = require(Shared.Machines.Grid)
 local Placement = require(Shared.Machines.Placement)
@@ -561,7 +562,11 @@ function MachineService.limits(player: Player): Limits
 	local data = DataService.get(player)
 	local upgrades = data and data.Upgrades
 	local extra = if type(upgrades) == "table" then tonumber(upgrades.ExtraSlots) or 0 else 0
-	return Placement.limits(extra, Perks.has(player, "Workshop"))
+	return Placement.limits(
+		extra,
+		Perks.has(player, "Workshop"),
+		WorkerConfig.slots(Perks.has(player, WorkerConfig.PassPerk))
+	)
 end
 
 -- Slots in use: (machines, conveyors).

@@ -432,7 +432,12 @@ local function layout(): ({ Entry }, { [string]: number }, Placement.Limits?)
 		end
 		local build = state.Build
 		if type(build) == "table" and type(build.MachineSlots) == "number" and type(build.ConveyorSlots) == "number" then
-			limits = { Machines = build.MachineSlots, Conveyors = build.ConveyorSlots }
+			limits = {
+				Machines = build.MachineSlots,
+				Conveyors = build.ConveyorSlots,
+				-- golem slots (BuildService; the ghost turns red past them like the server)
+				Workers = if type(build.WorkerSlots) == "number" then build.WorkerSlots else nil,
+			}
 		end
 	end
 	for _, request in requests do

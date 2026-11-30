@@ -45,6 +45,7 @@ local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local ItemData = require(script.Parent.Parent.Config.ItemData)
 local MachineData = require(script.Parent.Parent.Config.MachineData)
 local DropperConfig = require(script.Parent.Parent.Config.DropperConfig)
+local WorkerConfig = require(script.Parent.Parent.Config.WorkerConfig)
 local Grid = require(script.Parent.Grid)
 
 local Placement = {}
@@ -53,7 +54,8 @@ export type Desc = ItemData.Desc
 -- C: the machine's own setting (a whole number 1..9, e.g. a Sorter's threshold rarity)
 -- L: the level (nil / 0 = the ground, 1 = a platform's deck)
 export type Entry = { Id: string, X: number, Z: number, R: number, In: { Desc }?, Out: { Desc }?, C: number?, L: number? }
-export type Limits = { Machines: number, Conveyors: number }
+-- Workers: golem slots (WorkerConfig.slots; nil = not checked)
+export type Limits = { Machines: number, Conveyors: number, Workers: number? }
 
 -- Reason code -> text for the player (BuildResult.Reason is the code).
 Placement.Reasons = {
@@ -64,6 +66,7 @@ Placement.Reasons = {
 	NoConveyorSlots = "All belt slots are used",
 	DropperLimit = `Your plot holds {DropperConfig.MaxPlaced} droppers at most`,
 	LaserLimit = `Your plot holds {DropperConfig.MaxLasers} Money Lasers at most`,
+	WorkerLimit = WorkerConfig.Reasons.WorkerLimit,
 	NoneOwned = "You don't have one to place",
 	Busy = "Finish using it first",
 	PenFull = "Make room in your Ore Pen for what's inside it first",
@@ -319,10 +322,11 @@ function Placement.canPickup(entries: { Entry }, entry: Entry): (boolean, string
 	return true, nil
 end
 
-function Placement.limits(extraSlots: number, workshop: boolean): Limits
+function Placement.limits(extraSlots: number, workshop: boolean, workerSlots: number?): Limits
 	return {
 		Machines = MachineData.machineSlots(extraSlots, workshop),
 		Conveyors = MachineData.conveyorSlots(workshop),
+		Workers = workerSlots,
 	}
 end
 
@@ -424,6 +428,20 @@ function Placement.validate(
 			end
 		elseif not info.SlotFree and machines >= limits.Machines then
 			return false, "NoMachineSlots"
+		end
+	end
+	-- Golem Pads: no more than the golem slots (WorkerConfig; a pad already
+	-- placed past them, a refunded pass, stays: moves never check slots)
+	if limits and limits.Workers and not ignore and info.Behaviour == WorkerConfig.Behaviour then
+		local pads = 0
+		for _, entry in entries do
+			local other = if type(entry) == "table" then MachineData.ById[entry.Id] else nil
+			if other and other.Behaviour == WorkerConfig.Behaviour then
+				pads += 1
+			end
+		end
+		if pads >= limits.Workers then
+			return false, "WorkerLimit"
 		end
 	end
 	-- the droppers and Money Lasers have their own cap per plot (DropperConfig)

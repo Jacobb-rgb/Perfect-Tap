@@ -10,6 +10,8 @@
 ]]
 
 local MachineData = require(script.Parent.MachineData)
+local WorkerConfig = require(script.Parent.WorkerConfig)
+local WorkerLogic = require(script.Parent.Parent.Workers.WorkerLogic)
 
 local EconomyConfig = {}
 
@@ -135,6 +137,7 @@ EconomyConfig.TechShop = {
 		NoCoins = "Not enough coins",
 		TooFar = "Go to the UPGRADES stall to buy",
 		AtMachine = "Upgrade it at the machine on your base",
+		NoGolemSlots = WorkerConfig.Reasons.NoGolemSlots, -- a Golem Worker past your golem slots
 	} :: { [string]: string },
 }
 
@@ -220,6 +223,19 @@ function EconomyConfig.techPrice(entry: TechItem, data: { [string]: any }, count
 			return nil, "BadCount"
 		end
 		local id = entry.Machine :: string
+		if id == WorkerConfig.MachineId then
+			-- a Golem Worker: one per buy, its price climbs with the golems owned (placed
+			-- pads too); the slot cap (the pass) is checked where the player is known
+			-- (ShopService.buy: "NoGolemSlots")
+			if n ~= 1 then
+				return nil, "BadCount"
+			end
+			local price = WorkerConfig.priceOf(WorkerLogic.owned(data))
+			if price == nil then
+				return nil, "MaxOwned"
+			end
+			return price, nil
+		end
 		if EconomyConfig.inventoryCount(data, id) + n > EconomyConfig.TechShop.MaxOwned then
 			return nil, "MaxOwned"
 		end

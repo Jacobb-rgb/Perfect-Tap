@@ -6,7 +6,7 @@
 ]]
 
 local DataTemplate = {
-	Version = 18, -- Data/Migrations brings older saves up to this (18: no train; 4: the 16-cell build grid; 5: the player LEVEL; 6: one Furnace; 7: five podiums; 8: no Foundry; 9: the backpack; 10: the secret ores; 11: the golems' auto-delete; 12: the HUGE golems; 13: the rarer golems' auto-delete flags go once; 14: Night Shift's crate; 15: the one belt's level; 16: the Ore Feeder; 17: floors bought one by one)
+	Version = 19, -- Data/Migrations brings older saves up to this (19: the Golem Workers; 18: no train; 4: the 16-cell build grid; 5: the player LEVEL; 6: one Furnace; 7: five podiums; 8: no Foundry; 9: the backpack; 10: the secret ores; 11: the golems' auto-delete; 12: the HUGE golems; 13: the rarer golems' auto-delete flags go once; 14: Night Shift's crate; 15: the one belt's level; 16: the Ore Feeder; 17: floors bought one by one)
 
 	Coins = 0, -- may hold fractions (podium income per second)
 	-- the part of Coins bought with Robux and not spent yet (always <= Coins; spent
@@ -95,6 +95,10 @@ local DataTemplate = {
 	-- (at most GolemConfig.EquipSlots), NextId = the next Id to hand out, Pending = paid
 	-- golems a Royal capsule receipt rolled past GolemConfig.MaxSaved (CapsuleService wakes them)
 	Golems = { Owned = {}, Equipped = {}, NextId = 1, Pending = {}, AutoDelete = {} }, -- AutoDelete: [kind] = true, the egg panel's trash (CapsuleService)
+	-- Golem Workers (WorkerConfig, WorkerLogic; not the pets above): one record per golem
+	-- owned ({ Id, Sack, Floor, Load, State, Since, Seed, Luck }); a golem is owned with its
+	-- Golem Pad (MachineInventory / PlacedMachines, the pad's C = the golem's Id)
+	Workers = { List = {} },
 	-- the daily wheel: os.time() second the next free spin is ready (0 = now);
 	-- Spins = the bought spins held (Robux, WheelService; used after the free one)
 	Wheel = { NextSpinAt = 0, Spins = 0 },

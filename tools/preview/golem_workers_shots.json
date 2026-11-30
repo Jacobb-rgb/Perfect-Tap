@@ -1,0 +1,65 @@
+{
+ "golem_workers": {
+  "scene": "golem_workers",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 80,
+  "position": [
+   0,
+   11,
+   -27
+  ],
+  "target": [
+   0,
+   4,
+   2
+  ],
+  "fov": 52
+ },
+ "golem_workers_back": {
+  "scene": "golem_workers",
+  "preset": "Surface",
+  "sunDir": [
+   0.45,
+   0.6,
+   0.66
+  ],
+  "shadowExtent": 80,
+  "position": [
+   -6,
+   12,
+   26
+  ],
+  "target": [
+   0,
+   4.5,
+   0
+  ],
+  "fov": 52
+ },
+ "golem_worker_close": {
+  "scene": "golem_workers",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 60,
+  "position": [
+   -8,
+   8,
+   -13
+  ],
+  "target": [
+   0,
+   4,
+   0.5
+  ],
+  "fov": 50
+ }
+}

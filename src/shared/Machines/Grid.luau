@@ -47,6 +47,8 @@ local NO_FRONT_OUTPUT = {
 	Platform = true,
 	BeltLift = true,
 	Slide = true,
+	-- a Golem Worker's pad: its golem carries the ore home in its sack
+	GolemPad = true,
 }
 
 local DIRS = {

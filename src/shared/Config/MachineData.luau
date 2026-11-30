@@ -27,6 +27,7 @@ local GameConfig = require(script.Parent.GameConfig)
 local OreData = require(script.Parent.OreData)
 local SecretOreConfig = require(script.Parent.SecretOreConfig)
 local DropperConfig = require(script.Parent.DropperConfig)
+local WorkerConfig = require(script.Parent.WorkerConfig)
 local Format = require(script.Parent.Parent.Util.Format)
 local Rarity = require(script.Parent.Rarity)
 
@@ -49,7 +50,7 @@ export type Machine = {
 	Description: string,
 	Size: { number }, -- { cellsX, cellsZ }
 	Price: number,
-	Category: string, -- "Processing" | "Storage" | "Logistics" | "Selling" | "Power" | "Droppers"
+	Category: string, -- "Processing" | "Storage" | "Logistics" | "Selling" | "Power" | "Droppers" | "Workers"
 	Order: number,
 	Accepts: { [string]: boolean }?, -- item kinds the intake accepts
 	Time: number?, -- seconds per item (before speed upgrades)
@@ -73,6 +74,7 @@ export type Machine = {
 	-- "Alloy" | "Splitter" | "Sorter" | "RobotArm" | "SellBox" | "Generator" | "Pole" | "Platform"
 	-- | "Dropper" | "Laser" (Drops on the belts, DropperConfig / DropperService)
 	-- | "Feeder" (the Ore Feeder: holds the ore you put in, feeds it out of its front: FeederService)
+	-- | "Worker" (the Golem Pad: a Golem Worker's home, WorkerConfig / WorkerService)
 	NoIntake: boolean?, -- no hopper / intake (generators, poles, the robot arm)
 	SideOutputs: boolean?, -- results leave the left / right side (OutputL / OutputR), not the front
 	Inputs: number?, -- items one job takes (Alloy Furnace: 2 ingots of different ores)
@@ -595,6 +597,22 @@ MachineData.List = {
 		SlotFree = true,
 		Slope = "Down",
 	},
+	-- Golem Workers (owner 2026-11-29, WorkerConfig, docs/plans/GOLEM_WORKERS_PLAN.md):
+	-- buying one is buying a golem (its price climbs with the golems you own:
+	-- EconomyConfig.techPrice reads WorkerConfig.priceOf; Price is the first's).
+	-- No machine slot: the golem slots cap it (Placement "WorkerLimit").
+	{
+		Id = WorkerConfig.MachineId,
+		Name = WorkerConfig.Name,
+		Description = "A mossy stone golem and its pad. Send it into one of your mines: it drills ore into its sack and brings it home.",
+		Size = { 2, 2 },
+		Price = WorkerConfig.Prices[1],
+		Category = "Workers",
+		Order = 26, -- after the machines (belts first)
+		Behaviour = WorkerConfig.Behaviour,
+		NoIntake = true,
+		SlotFree = true,
+	},
 } :: { Machine }
 
 -- The droppers and the Money Laser (Config/DropperConfig, owner 2026-10-21;
@@ -648,6 +666,7 @@ MachineData.PriceKept = {
 	Slide = true,
 	Platform = true,
 	PowerPole = true,
+	GolemPad = true, -- (the owner's golem prices, WorkerConfig.Prices, 2026-11-30)
 } :: { [string]: boolean }
 local function doubled(list: { number }?)
 	if list then

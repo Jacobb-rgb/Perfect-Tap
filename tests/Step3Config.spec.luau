@@ -810,8 +810,8 @@ return function(T, Loader)
 		-- plots' grid move (Migrations), which an old save needs once
 		T.eq(
 			DataTemplate.Version,
-			18,
-			"no step 3 bump: reconcile fills the records (4: the grid move, 5: levels, 6: one Furnace, 7: five podiums, 8: no Foundry, 9: the backpack, 10: secret ores, 11: the golems' auto-delete, 12: the HUGE golems, 13: the rarer golems' auto-delete flags, 14: Night Shift, 15: the one belt's level, 16: the Ore Feeder, 17: floors bought one by one, 18: no train)"
+			19,
+			"no step 3 bump: reconcile fills the records (4: the grid move, 5: levels, 6: one Furnace, 7: five podiums, 8: no Foundry, 9: the backpack, 10: secret ores, 11: the golems' auto-delete, 12: the HUGE golems, 13: the rarer golems' auto-delete flags, 14: Night Shift, 15: the one belt's level, 16: the Ore Feeder, 17: floors bought one by one, 18: no train, 19: the Golem Workers)"
 		)
 		T.eq(type(DataTemplate.MachineUpgrades), "table")
 		T.eq(next(DataTemplate.MachineUpgrades), nil, "no upgrades at first")

@@ -1,0 +1,407 @@
+-- Golem Workers, phase 2 (owner 2026-11-29 / 11-30, docs/plans/GOLEM_WORKERS_PLAN.md):
+-- the config and the owner's prices, the Golem Pad machine, the price that climbs with
+-- the golems owned, the golem slots (4, 6 with the pass) in the shop and in build mode,
+-- the records matched to the pads (never losing a golem), the pad <-> golem link, the
+-- save version, the pad and golem models, and WorkerService's pad behaviour.
+return function(T, Loader)
+	local WorkerConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.WorkerConfig")
+	local WorkerLogic = Loader.requirePath("ReplicatedStorage.Shared.Workers.WorkerLogic")
+	local MachineData = Loader.requirePath("ReplicatedStorage.Shared.Config.MachineData")
+	local EconomyConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.EconomyConfig")
+	local Placement = Loader.requirePath("ReplicatedStorage.Shared.Machines.Placement")
+	local Grid = Loader.requirePath("ReplicatedStorage.Shared.Machines.Grid")
+	local MachineBuilder = Loader.requirePath("ReplicatedStorage.Shared.Builders.MachineBuilder")
+	local WorkerBuilder = Loader.requirePath("ReplicatedStorage.Shared.Builders.WorkerBuilder")
+	local Net = Loader.requirePath("ReplicatedStorage.Shared.Net")
+	local DataTemplate = Loader.requirePath("ServerScriptService.Server.Data.DataTemplate")
+	local Migrations = Loader.requirePath("ServerScriptService.Server.Data.Migrations")
+	local DataService = Loader.requirePath("ServerScriptService.Server.Services.DataService")
+	local ShopService = Loader.requirePath("ServerScriptService.Server.Services.ShopService")
+	local WorkerService = Loader.requirePath("ServerScriptService.Server.Services.WorkerService")
+
+	local PAD = WorkerConfig.MachineId
+
+	local function deepCopy(v: any): any
+		if type(v) ~= "table" then
+			return v
+		end
+		local out = {}
+		for k, x in v do
+			out[k] = deepCopy(x)
+		end
+		return out
+	end
+
+	local function fresh(): { [string]: any }
+		local data = deepCopy(DataTemplate)
+		data.Coins = 1e15
+		return data
+	end
+
+	local function pad(x: number, z: number, c: any?): { [string]: any }
+		return { Id = PAD, X = x, Z = z, R = 0, C = c }
+	end
+
+	local function ids(data: { [string]: any }): string
+		local out = {}
+		for _, record in data.Workers.List do
+			table.insert(out, tostring(record.Id))
+		end
+		return table.concat(out, ",")
+	end
+
+	T.test("Workers: the owner's prices (first golem 250K, then up), 4 slots + 2 with the pass, the sack levels", function()
+		T.eq(WorkerConfig.Prices[1], 250e3, "the first golem")
+		for i = 2, #WorkerConfig.Prices do
+			T.truthy(WorkerConfig.Prices[i] > WorkerConfig.Prices[i - 1], `golem {i} costs more`)
+		end
+		T.eq(WorkerConfig.MaxWorkers, WorkerConfig.BaseSlots + WorkerConfig.PassSlots, "a price for every slot")
+		T.eq(WorkerConfig.slots(false), 4)
+		T.eq(WorkerConfig.slots(true), 6)
+		T.eq(WorkerConfig.priceOf(0), 250e3)
+		T.eq(WorkerConfig.priceOf(1), WorkerConfig.Prices[2])
+		T.eq(WorkerConfig.priceOf(6), nil, "no 7th golem")
+		local caps = {}
+		for _, sack in WorkerConfig.Sacks do
+			table.insert(caps, sack.Capacity)
+		end
+		T.eq(table.concat(caps, "/"), "25/50/100/200", "the sack (owner: keep)")
+		T.eq(WorkerConfig.Sacks[1].Price, 0, "level 1 comes with the golem")
+		T.eq(WorkerConfig.capacity(nil), 25)
+		T.eq(WorkerConfig.capacity(99), 200)
+		T.eq(WorkerConfig.slotsText(3, 4), "Golem Slots: 3 / 4")
+	end)
+
+	T.test("Workers: the Golem Pad is a machine with no slot, no intake, no front output, the price not doubled", function()
+		local info = MachineData.ById[PAD]
+		T.truthy(info, "a machine")
+		T.eq(info.Price, 250e3, "the first golem's price (PriceKept)")
+		T.eq(info.SlotFree, true)
+		T.eq(info.NoIntake, true)
+		T.eq(info.Behaviour, WorkerConfig.Behaviour)
+		T.eq(info.Category, "Workers")
+		T.eq(info.Size[1], 2)
+		T.eq(info.Size[2], 2)
+		T.eq(Grid.outputLocal(PAD), nil, "nothing comes out of its front")
+		T.truthy(EconomyConfig.TechShop.ById[PAD], "sold in the Tech shop")
+		local machines = Placement.counts({ pad(0, 0), pad(4, 0) })
+		T.eq(machines, 0, "pads take no machine slots")
+	end)
+
+	T.test("Workers: the shop's price climbs with every golem owned, placed pads too; one per buy", function()
+		local entry = EconomyConfig.TechShop.ById[PAD]
+		local data = fresh()
+		T.eq(EconomyConfig.techPrice(entry, data, 1), 250e3)
+		data.MachineInventory[PAD] = 1
+		T.eq(EconomyConfig.techPrice(entry, data, 1), 4e6, "one in the build menu")
+		table.insert(data.PlacedMachines, pad(0, 0, 1))
+		T.eq(EconomyConfig.techPrice(entry, data, 1), 60e6, "and one placed")
+		local _, reason = EconomyConfig.techPrice(entry, data, 2)
+		T.eq(reason, "BadCount", "one golem per buy")
+		data.MachineInventory[PAD] = 5
+		local price, top = EconomyConfig.techPrice(entry, data, 1)
+		T.eq(price, nil)
+		T.eq(top, "MaxOwned", "six is every golem there is")
+		-- a client's State snapshot: Placed, not PlacedMachines (the shop card's price)
+		local state = { MachineInventory = { [PAD] = 1 }, Placed = { { Id = PAD, X = 0, Z = 0, R = 0 } } }
+		T.eq(EconomyConfig.techPrice(entry, state, 1), 60e6, "the client counts the same")
+		T.eq(EconomyConfig.TechShop.Reasons.NoGolemSlots, WorkerConfig.Reasons.NoGolemSlots)
+	end)
+
+	T.test("Workers: reconcile makes one record per pad, never loses a golem, links every placed pad", function()
+		local data = fresh()
+		data.MachineInventory[PAD] = 2
+		WorkerLogic.reconcile(data)
+		T.eq(ids(data), "1,2", "a record for each pad bought")
+		T.eq(data.Workers.List[1].Sack, 1)
+		T.eq(data.Workers.List[1].State, "Idle")
+		T.eq(data.Workers.List[1].Floor, "")
+
+		-- more records than pads (a broken save): the pads come back, no golem goes
+		local extra = fresh()
+		extra.Workers.List = { WorkerLogic.newRecord(1), WorkerLogic.newRecord(2), WorkerLogic.newRecord(5) }
+		extra.PlacedMachines = { pad(0, 0, 5) }
+		WorkerLogic.reconcile(extra)
+		T.eq(ids(extra), "1,2,5", "every golem kept")
+		T.eq(extra.MachineInventory[PAD], 2, "two pads back in the build menu")
+		T.eq(extra.PlacedMachines[1].C, 5, "the placed pad keeps its golem")
+		T.eq(WorkerLogic.owned(extra), 3)
+
+		-- two pads naming the same golem, one naming nobody: each gets its own
+		local twins = fresh()
+		twins.PlacedMachines = { pad(0, 0, 2), pad(4, 0, 2), pad(8, 0, 77) }
+		WorkerLogic.reconcile(twins)
+		T.eq(ids(twins), "1,2,3")
+		T.eq(twins.PlacedMachines[1].C, 2, "the first claim wins")
+		T.eq(twins.PlacedMachines[2].C, 1, "the next free golem")
+		T.eq(twins.PlacedMachines[3].C, 3)
+		local seen = {}
+		for _, entry in twins.PlacedMachines do
+			T.falsy(seen[entry.C], "one golem per pad")
+			seen[entry.C] = true
+		end
+
+		-- junk records and junk fields are cleaned; duplicate Ids go
+		local junk = fresh()
+		junk.MachineInventory[PAD] = 2
+		junk.Workers = {
+			Extra = "x",
+			List = {
+				"junk",
+				{ Id = 0 },
+				{ Id = 2, Sack = 9, Floor = 5, State = "Dancing", Since = -4, Seed = 0.5, Luck = 0 / 0, Load = {
+					["Raw|Coal||"] = 3,
+					["Nope"] = 2,
+					["Raw|Iron||"] = -1,
+					[7] = 1,
+				} },
+				{ Id = 2, Sack = 1 },
+			},
+		}
+		WorkerLogic.reconcile(junk)
+		T.eq(ids(junk), "1,2")
+		local two = WorkerLogic.find(junk, 2)
+		T.eq(two.Sack, 4, "a sack level past the top is the top")
+		T.eq(two.Floor, "")
+		T.eq(two.State, "Idle")
+		T.eq(two.Since, 0)
+		T.eq(two.Seed, 0)
+		T.eq(two.Luck, 0)
+		T.eq(two.Load["Raw|Coal||"], 3, "real ore stays")
+		T.eq(WorkerLogic.loadCount(two), 3, "junk ore keys and counts go")
+		T.eq(junk.Workers.Extra, nil)
+
+		-- far more pads than golems can exist: the build menu is trimmed, placed pads stay
+		local flood = fresh()
+		flood.MachineInventory[PAD] = 500
+		flood.PlacedMachines = { pad(0, 0) }
+		WorkerLogic.reconcile(flood)
+		T.eq(WorkerLogic.owned(flood), WorkerConfig.MaxWorkers)
+		T.eq(#flood.Workers.List, WorkerConfig.MaxWorkers)
+
+		-- running it again changes nothing
+		local before = deepCopy(twins)
+		WorkerLogic.reconcile(twins)
+		T.eq(ids(twins), ids(before))
+		for i, entry in twins.PlacedMachines do
+			T.eq(entry.C, before.PlacedMachines[i].C, "the links stay")
+		end
+	end)
+
+	T.test("Workers: a pad placed or spawned gets its golem (linkPad)", function()
+		local data = fresh()
+		data.MachineInventory[PAD] = 3
+		WorkerLogic.reconcile(data)
+		local a = pad(0, 0)
+		table.insert(data.PlacedMachines, a)
+		T.eq(WorkerLogic.linkPad(data, a), 1, "the first golem without a pad")
+		local b = pad(4, 0, 1)
+		table.insert(data.PlacedMachines, b)
+		T.eq(WorkerLogic.linkPad(data, b), 2, "golem 1 is taken: the next one")
+		T.eq(b.C, 2)
+		T.eq(WorkerLogic.linkPad(data, a), 1, "a pad keeps its own golem")
+		local c = pad(8, 0, 3)
+		table.insert(data.PlacedMachines, c)
+		T.eq(WorkerLogic.linkPad(data, c), 3)
+		local d = pad(12, 0)
+		table.insert(data.PlacedMachines, d)
+		T.eq(WorkerLogic.linkPad(data, d), nil, "no golem left for a fourth pad")
+		T.eq(d.C, nil)
+		T.eq(WorkerLogic.linkPad(data, { Id = "Conveyor", X = 0, Z = 0, R = 0 }), nil, "not a pad")
+		local placed = WorkerLogic.placedIds(data)
+		T.truthy(placed[1] and placed[2] and placed[3])
+	end)
+
+	T.test("Workers: build mode refuses a pad past the golem slots; moves never check them", function()
+		local entries = { pad(0, 0), pad(2, 0), pad(4, 0), pad(6, 0) }
+		local four = Placement.limits(0, false, 4)
+		T.eq(four.Workers, 4)
+		local ok, reason = Placement.validate(entries, PAD, 8, 8, 0, four)
+		T.eq(ok, false)
+		T.eq(reason, "WorkerLimit")
+		T.eq(Placement.Reasons.WorkerLimit, WorkerConfig.Reasons.WorkerLimit)
+		T.truthy(Placement.validate(entries, PAD, 8, 8, 0, Placement.limits(0, false, 6)), "the pass's two more")
+		T.truthy(Placement.validate(entries, PAD, 8, 8, 0, Placement.limits(0, false, nil)), "no golem limit given")
+		T.truthy(Placement.validate(entries, PAD, 8, 8, 0, four, entries[1]), "moving a pad")
+		T.truthy(Placement.validate(entries, "Crusher", 8, 8, 0, four), "other machines don't care")
+	end)
+
+	T.test("Workers: save Version 19, and a load matches the records to the pads", function()
+		T.eq(DataTemplate.Version, 19)
+		T.eq(Migrations.Latest, 19)
+		local data = fresh()
+		data.Version = 18
+		data.Workers = nil
+		data.MachineInventory[PAD] = 1
+		data.PlacedMachines = { pad(0, 0, 40) }
+		Migrations.run(data, 1000)
+		T.eq(data.Version, 19)
+		T.eq(ids(data), "1,2")
+		T.eq(data.PlacedMachines[1].C, 1, "a pad naming no golem gets one")
+	end)
+
+	T.test("Workers: the Golem Pad model (Home, Prompt, no Output) and the golem (budget, sack fill)", function()
+		local model = MachineBuilder.build(PAD)
+		local base = model.PrimaryPart
+		T.truthy(base, "a base")
+		T.truthy(base:FindFirstChild("Home"), "where the golem stands")
+		T.truthy(base:FindFirstChild("Prompt"), "the console's prompt")
+		T.eq(base:FindFirstChild("Output"), nil)
+		T.eq(base:FindFirstChild("Intake"), nil)
+		local parts = 0
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+				T.truthy(d.Anchored, d.Name .. " anchored")
+			end
+		end
+		T.le(parts, WorkerBuilder.PadMaxParts, "pad parts")
+		local half = 2 * 4 / 2
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				local p = d.CFrame.Position
+				T.truthy(math.abs(p.X) <= half and math.abs(p.Z) <= half, d.Name .. " inside its 2 x 2 cells")
+			end
+		end
+
+		local golem = WorkerBuilder.golem(0)
+		local count, eyes, ores, visible = 0, 0, 0, 0
+		for _, d in golem:GetDescendants() do
+			if d:IsA("BasePart") then
+				count += 1
+				T.truthy(type(d:GetAttribute("Group")) == "string", d.Name .. " has a group")
+				T.falsy(d.CanCollide, d.Name .. " doesn't collide")
+				if d.Name == "Eye" then
+					eyes += 1
+					T.eq(d.Material, (require("@lune/roblox") :: any).Enum.Material.Neon, "glowing eyes")
+				end
+				if d:GetAttribute("FillAt") ~= nil then
+					ores += 1
+					if d.Transparency == 0 then
+						visible += 1
+					end
+				end
+			end
+		end
+		T.le(count, WorkerBuilder.MaxParts, "golem parts")
+		T.eq(eyes, 2)
+		T.eq(visible, 0, "an empty sack shows no ore")
+		local function shown(fill: number): number
+			WorkerBuilder.setFill(golem, fill)
+			local n = 0
+			for _, d in golem:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("FillAt") ~= nil and d.Transparency == 0 then
+					n += 1
+				end
+			end
+			return n
+		end
+		T.truthy(shown(0.3) > 0, "some ore")
+		T.truthy(shown(0.6) > shown(0.3), "more ore at half")
+		T.eq(shown(1), ores, "a full sack shows it all")
+		T.eq(golem:GetAttribute("Fill"), 1)
+		T.eq(golem.PrimaryPart.Name, "Root")
+		T.truthy(golem.PrimaryPart.CFrame.Position.Magnitude < 1e-6, "the pivot is between its feet")
+	end)
+
+	local function fakePlayer(): any
+		local p: any = { UserId = 777, Name = "Builder", attrs = {} }
+		p.GetAttribute = function(_, key: string)
+			return p.attrs[key]
+		end
+		p.SetAttribute = function(_, key: string, value: any)
+			p.attrs[key] = value
+		end
+		return p
+	end
+
+	local function withFakes(data: { [string]: any }, fn: (any, { changed: number }) -> ())
+		local player = fakePlayer()
+		local counter = { changed = 0 }
+		local saved = {}
+		local function patch(t: any, key: string, value: any)
+			table.insert(saved, { t, key, rawget(t, key) })
+			rawset(t, key, value)
+		end
+		patch(DataService, "get", function(p)
+			return if p == player then data else nil
+		end)
+		patch(DataService, "changed", function()
+			counter.changed += 1
+		end)
+		patch(Net, "fire", function() end)
+		local ok, err = pcall(fn, player, counter)
+		for i = #saved, 1, -1 do
+			rawset(saved[i][1], saved[i][2], saved[i][3])
+		end
+		if not ok then
+			error(err, 0)
+		end
+	end
+
+	T.test("Workers: buying golems in the shop: the record comes with the pad, no more than the golem slots", function()
+		local data = fresh()
+		local entry = EconomyConfig.TechShop.ById[PAD]
+		withFakes(data, function(player)
+			local coins = data.Coins
+			for i = 1, 4 do
+				local ok, reason = ShopService.buy(player, entry, 1, nil)
+				T.truthy(ok, `golem {i}: {reason}`)
+			end
+			T.eq(ids(data), "1,2,3,4", "a record per golem bought")
+			T.eq(data.MachineInventory[PAD], 4)
+			T.eq(coins - data.Coins, 250e3 + 4e6 + 60e6 + 900e6, "each one dearer")
+			local ok, reason = ShopService.buy(player, entry, 1, nil)
+			T.eq(ok, false)
+			T.eq(reason, "NoGolemSlots", "the fifth needs the pass")
+			T.eq(data.MachineInventory[PAD], 4, "nothing bought")
+			player.attrs["Perk_" .. WorkerConfig.PassPerk] = true
+			T.truthy(ShopService.buy(player, entry, 1, nil), "the pass's fifth")
+			T.truthy(ShopService.buy(player, entry, 1, nil), "and sixth")
+			local _, top = ShopService.buy(player, entry, 1, nil)
+			T.eq(top, "MaxOwned", "no seventh")
+			T.eq(#data.Workers.List, 6)
+			local _, many = ShopService.buy(player, entry, 3, nil)
+			T.eq(many, "BadCount")
+		end)
+	end)
+
+	T.test("Workers: WorkerService links a spawned pad to its golem and paints its attributes", function()
+		local Instance = (require("@lune/roblox") :: any).Instance
+		local data = fresh()
+		data.MachineInventory[PAD] = 1
+		WorkerLogic.reconcile(data)
+		local entry = Placement.commitPlace(data, PAD, 0, 0, 0, Placement.limits(0, false, 4))
+		withFakes(data, function(player, counter)
+			local model = Instance.new("Model")
+			local machine: any = { Model = model, Id = PAD, Owner = player, Entry = entry, Removed = false }
+			local record = data.Workers.List[1]
+			record.Load["Raw|Coal||"] = 5
+			WorkerService._test.spawned(machine)
+			T.eq(entry.C, 1, "the pad names its golem")
+			T.truthy(counter.changed > 0, "the link is saved")
+			T.eq(model:GetAttribute("WorkerId"), 1)
+			T.eq(model:GetAttribute("State"), "Idle")
+			T.eq(model:GetAttribute("Sack"), 25)
+			T.eq(model:GetAttribute("Fill"), 5 / 25)
+			T.eq(model:GetAttribute("OwnerUserId"), 777)
+			T.truthy(model:HasTag(WorkerService.Tag), "tagged for the clients")
+			-- the State snapshot
+			local snapshot = {}
+			WorkerService._test.provide(player, data, snapshot)
+			T.eq(snapshot.Workers.Owned, 1)
+			T.eq(snapshot.Workers.Slots, 4)
+			T.eq(snapshot.Workers.List[1].Placed, true)
+			T.eq(snapshot.Workers.List[1].Load, 5)
+			-- packed up: the golem stays in the save, without a pad
+			Placement.commitPickup(data, entry)
+			WorkerService._test.removed(machine, "Pickup")
+			T.eq(WorkerService._test.padsOf[player], nil)
+			local after = {}
+			WorkerService._test.provide(player, data, after)
+			T.eq(after.Workers.List[1].Placed, false)
+			T.eq(after.Workers.List[1].Load, 5, "its ore stays with it")
+			T.eq(WorkerLogic.owned(data), 1)
+		end)
+	end)
+end

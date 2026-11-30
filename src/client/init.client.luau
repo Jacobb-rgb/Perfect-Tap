@@ -45,6 +45,7 @@ local ORDER = {
 	"BoostController", -- luck boosts view + the boost chips under the HUD coins
 	"EnchantController", -- the Enchant shop at the rune table
 	"ShopkeeperController", -- a big golem behind every shop counter: idle, emotes, waves, talks
+	"WorkerController", -- Golem Workers: builds each Golem Pad's golem near the camera (WorkerService attributes)
 	"GolemController", -- golem inventory + followers (step 7; the side menu's GOLEMS opens it)
 	"RoyalCapeController", -- the Dragon King's royal cape on every player who has it equipped (built on each client)
 	"WorldMotionController", -- world animations: golem hops / equip jump, ore pops, hit flash, sell cash burst
