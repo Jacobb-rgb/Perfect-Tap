@@ -35,7 +35,14 @@ local function applyPatches()
 			return primary.CFrame
 		end
 		local pivot = self:GetAttribute("__Pivot")
-		return pivot or roblox.CFrame.new()
+		if pivot then
+			return pivot
+		end
+		-- (no PrimaryPart: Roblox's WorldPivot, as a builder set it; a new Model's is the origin here)
+		local ok, world = pcall(function()
+			return self.WorldPivot
+		end)
+		return if ok and world then world else roblox.CFrame.new()
 	end)
 	roblox.implementMethod("BasePart", "GetPivot", function(self)
 		return self.CFrame

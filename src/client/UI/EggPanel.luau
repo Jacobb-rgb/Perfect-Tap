@@ -72,6 +72,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BrightTheme = require(Shared.Config.BrightTheme)
 local CapsuleConfig = require(Shared.Config.CapsuleConfig)
+local GolemViewOutline = require(Shared.Builders.GolemViewOutline)
 local GolemConfig = require(Shared.Config.GolemConfig)
 local Rarity = require(Shared.Config.Rarity)
 local Format = require(Shared.Util.Format)
@@ -1693,6 +1694,11 @@ function EggPanel.setLines(refs: Refs, lines: { Line }, modelFor: ModelFor?)
 					model.Parent = card.View
 					local at = center + FROM * (radius / math.sin(math.rad(15)) * 0.95)
 					card.Camera.CFrame = CFrame.lookAt(at, center)
+					-- the cartoon golems' navy outline, once per cached model (every card's
+					-- camera frames it the same)
+					if model:GetAttribute("Toon") == true and not model:FindFirstChild(GolemViewOutline.Name) then
+						GolemViewOutline.add(model, card.Camera.CFrame)
+					end
 				end
 			end
 			card.Kind = line.Golem

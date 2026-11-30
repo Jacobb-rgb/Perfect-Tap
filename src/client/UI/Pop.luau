@@ -54,6 +54,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PopTheme = require(Shared.Config.PopTheme)
 local IconAssets = require(Shared.Config.IconAssets)
+local GolemViewOutline = require(Shared.Builders.GolemViewOutline)
 local UIKit = require(script.Parent.UIKit)
 
 local Pop = {}
@@ -1643,6 +1644,8 @@ function Pop.show(view: ViewportFrame, model: Model, from: Vector3?)
 		end
 	end
 	model.Parent = view
+	-- (a cartoon golem's outline is measured from its camera: none in the bounds)
+	GolemViewOutline.remove(model)
 	local center, radius = bounds(model)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
@@ -1650,6 +1653,10 @@ function Pop.show(view: ViewportFrame, model: Model, from: Vector3?)
 	local at = center + dir * (radius / math.sin(math.rad(15)) * 0.95)
 	camera.CFrame = CFrame.lookAt(at, center)
 	camera.Parent = view
+	if model:GetAttribute("Toon") == true then
+		-- the cartoon golems' navy outline (a Highlight draws nothing in a ViewportFrame)
+		GolemViewOutline.add(model, camera.CFrame)
+	end
 	pcall(function()
 		view.CurrentCamera = camera
 	end)

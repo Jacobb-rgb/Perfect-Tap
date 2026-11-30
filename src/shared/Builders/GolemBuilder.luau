@@ -623,6 +623,10 @@ function GolemBuilder.build(kind: string, base: CFrame?, opts: Opts?): Model
 	model:SetAttribute("RootHeight", (bodyY + hover) * s)
 	model:SetAttribute("Height", (top + hover) * s)
 	model:SetAttribute("Hover", hover * s)
+	if toon then
+		-- (the 3D pictures outline it: GolemViewOutline)
+		model:SetAttribute("Toon", true)
+	end
 	if opts and opts.Welded then
 		-- a follower keeps no light (the opening and the pictures do): many
 		-- followers may walk round one phone, lights cost the most

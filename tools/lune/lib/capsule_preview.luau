@@ -368,6 +368,37 @@ function Preview.buildUi(Loader: any, which: string): { [string]: any }
 		if confirm then
 			GolemView.showConfirm(refs, GolemView.confirmText(cards, picked :: any))
 		end
+		-- the selected golem turning in the detail card, as GolemController.showModel puts it there
+		-- (its outline a sibling, turned with it)
+		local card = cards[1]
+		local room = refs.DetailHolder.Size.X.Offset > 0
+		if card and card.Known and room and not deleting then
+			local GolemFit = Loader.requirePath("StarterPlayer.StarterPlayerScripts.Client.Util.GolemFit")
+			local GolemViewOutline = Loader.requirePath("ReplicatedStorage.Shared.Builders.GolemViewOutline")
+			local model = GolemBuilder.build(card.Kind)
+			model.Parent = refs.Viewport
+			local camera = roblox.Instance.new("Camera")
+			camera.FieldOfView = GolemFit.ViewFov
+			camera.Parent = refs.Viewport
+			refs.Viewport.CurrentCamera = camera
+			local frame = refs.Viewport.Size
+			local aspect = if frame.Y.Offset > 0 then frame.X.Offset / frame.Y.Offset else 1
+			camera.CFrame = GolemFit.view(model:GetAttribute("Height") or 3, GolemFit.radius(model, roblox.CFrame.new()), aspect)
+			GolemViewOutline.add(model, camera.CFrame, refs.Viewport)
+			refs.Viewport.Visible = true
+			refs.DetailHolder.Visible = false
+		end
+		-- the golems' 3D pictures drawn live (their cartoon outline is parts: GolemViewOutline), no
+		-- stand-in picture under them
+		for _, d in refs.Gui:GetDescendants() do
+			if d:IsA("ViewportFrame") and d:FindFirstChildWhichIsA("Model") then
+				d:SetAttribute("PreviewLive", true)
+				local picture = d.Parent
+				if picture and picture:GetAttribute("Icon") ~= nil then
+					picture:SetAttribute("Icon", nil)
+				end
+			end
+		end
 		return refs
 	end
 

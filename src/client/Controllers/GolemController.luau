@@ -72,6 +72,7 @@ local GolemConfig = require(Shared.Config.GolemConfig)
 local Theme = require(Shared.Config.UITheme)
 local Net = require(Shared.Net)
 local GolemBuilder = require(Shared.Builders.GolemBuilder)
+local GolemViewOutline = require(Shared.Builders.GolemViewOutline)
 local GolemView = require(script.Parent.Parent.UI.GolemView)
 local TechShopView = require(script.Parent.Parent.UI.TechShopView)
 local GolemFit = require(script.Parent.Parent.Util.GolemFit)
@@ -128,6 +129,7 @@ local openedAt = 0
 local tickConnection: RBXScriptConnection? = nil
 local others: { Panel }? = nil
 local viewModel: Model? = nil
+local viewOutline: Model? = nil -- its navy outline (GolemViewOutline), turned with it
 local viewKind: string? = nil
 local menuButton: TextButton? = nil
 local deleteSent: { number }? = nil -- the ids of the Delete waiting for its answer
@@ -280,6 +282,11 @@ local function showModel(view: GolemView.Refs, card: GolemView.Card?)
 		old:Destroy()
 		viewModel = nil
 	end
+	local oldOutline = viewOutline
+	if oldOutline then
+		oldOutline:Destroy()
+		viewOutline = nil
+	end
 	-- (short screens have no room for the portrait: no 3D either)
 	local room = view.DetailHolder.Size.X.Offset > 0
 	view.Viewport.Visible = kind ~= nil and room
@@ -305,6 +312,9 @@ local function showModel(view: GolemView.Refs, card: GolemView.Card?)
 	local cam = camera :: Camera
 	cam.FieldOfView = GolemFit.ViewFov
 	cam.CFrame = GolemFit.view(height, GolemFit.radius(model, CFrame.new()), aspect)
+	-- the cartoon look's navy outline (a Highlight draws nothing in a ViewportFrame): a sibling,
+	-- turned with the golem (watch)
+	viewOutline = GolemViewOutline.add(model, cam.CFrame, view.Viewport)
 end
 
 local onCard: (id: number) -> () -- (defined below)
@@ -564,6 +574,7 @@ local function ensureView(): GolemView.Refs
 	if existing then
 		existing.Gui:Destroy()
 		viewModel = nil
+		viewOutline = nil -- (gone with the window's viewport)
 		viewKind = nil
 	end
 	builtCompact = compact
@@ -656,6 +667,10 @@ local function watch(view: GolemView.Refs)
 			-- (the pivot is the Body: RootHeight above the feet)
 			local rootHeight = (model:GetAttribute("RootHeight") :: number?) or 1
 			model:PivotTo(CFrame.new(0, rootHeight, 0) * CFrame.Angles(0, math.sin(spin * 0.8) * GolemFit.ViewSpin, 0))
+			local outline = viewOutline
+			if outline then
+				GolemViewOutline.follow(outline, model:GetPivot())
+			end
 		end
 		elapsed += dt
 		if elapsed < 0.25 then

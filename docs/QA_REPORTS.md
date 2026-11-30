@@ -1334,8 +1334,15 @@ What changed:
 - The navy outline round the silhouette is a Highlight (outline only, DepthMode Occluded): ONE over the
   followers' folder (GolemController), ONE over the shopkeepers' folder (ShopkeeperController), one per
   golem on the hatch stage (at most 10 at once; it fades with the golem). Roblox draws at most 31 Highlights
-  at a time, its outline is a fixed few pixels wide, and a ViewportFrame draws none: the inventory's and
-  the shop's 3D pictures have the flat colours, shines and seams but no outline.
+  at a time and its outline is a fixed few pixels wide.
+- A ViewportFrame draws no Highlight, so the 3D pictures (owner 2026-11-30 "Ano, přidej") get theirs from
+  parts (Builders/GolemViewOutline): two copies of the golem, a navy one and a light one round it (a die-cut
+  sticker's edge: the navy alone vanished on the inventory's dark wells), each a little bigger, pushed back
+  from the picture's camera and grown by the same factor, so only their rims show round the golem. Pop.show
+  adds it to every cartoon golem's picture (the inventory's cards and equipped slots, any Pop.model golem),
+  EggPanel to its cards (once per cached model), GolemController's turning detail view keeps it beside the
+  golem and turns it along (follow). Static pictures are drawn once and kept as textures; the detail view is
+  the one live picture (about 3x its golem's parts).
 - The classic textured look stays for the golden dragon statue (map unchanged, v86) and for the shop
   stickers' export (export_golem_stickers: PictureModels.build(name, { Toon = false })), so the uploaded
   sticker sheets draw exactly as before. The walk (GolemGait) moves HeadToon* with the head.
@@ -1351,8 +1358,10 @@ What to test in Studio:
    is hidden (Occluded). Hover an ore chunk: its white pick-up highlight still shows (the item highlight).
 3. Open 1, 3 and 10 eggs: every revealed golem outlined; as they fly into the player the outline fades out
    with them, nothing stays on the screen.
-4. Golem inventory and the Robux shop: the 3D pictures show the flat colours and shines (no outline there:
-   Roblox can't draw one in a ViewportFrame). The shop's drawn stickers look exactly as before.
+4. Golem inventory: every card, the 3 equipped slots and the big turning golem have a navy outline with a
+   light edge round it, lined up with the golem (no gap, no offset, also while the big one turns); a Mythic's
+   aura disc has none. The egg panel's golem cards the same (black silhouettes for undiscovered golems stay
+   black). Scroll the 60-golem inventory on a phone: smooth. The shop's drawn stickers look exactly as before.
 5. The shopkeeper golems in town: cartoon look and outlined; the golden dragon statue on the plaza
    unchanged.
 6. Phone: no frame drops with 8 players x 3 followers (5 parts more per golem, 3 Highlights in all).
