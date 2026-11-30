@@ -37,7 +37,7 @@
 	the product oreLuck() = (1 + OreLuckPct) x OreLuckMult, at most
 	MaxOreLuck = (1 + the OreLuckPct cap) x the OreLuckMult cap (x32): the
 	product cap never cuts a multiplier. The multipliers (Hexa Lucky x2.5 for
-	coins, the Hexa Lucky Forever pass x8, Server Luck x2..x6) multiply up to
+	coins, the Octo Lucky Forever pass x8, Server Luck x2..x6) multiply up to
 	the OreLuckMult cap, x8 (owner 2026-11-29): every text that sells one
 	says so, and the odds on a luck card match the rolls. The OreLuckPct cap does cut a percent bonus
 	(Starbreaker's +75% ore luck adds nothing to a player already at +300%):

@@ -655,14 +655,15 @@ function BoostView.cards(rawState: any, coins: number, now: number, restricted: 
 		local hours = math.floor(BoostConfig.MaxStackSeconds / 3600)
 		table.insert(list, {
 			Kind = kindId,
-			Name = kind.Name,
+			-- (an owner's card names the pass: Octo Lucky / Triple Lucky)
+			Name = if ownsPass(state, kindId) then BoostConfig.Passes[kindId].Name else kind.Name,
 			Description = kind.Description,
 			Short = BoostView.ShortText[kindId] or kind.Description,
 			Color = kind.Color,
 			Remaining = remaining,
 			Active = remaining > 0 or ownsPass(state, kindId),
 			Status = if ownsPass(state, kindId)
-				then "ACTIVE: forever (your pass)"
+				then `ACTIVE: forever ({BoostConfig.Passes[kindId].Name} pass)`
 				elseif remaining > 0 then `ACTIVE: {BoostView.timer(remaining)} left`
 				else "Not active",
 			StatusColor = if remaining > 0 or ownsPass(state, kindId) then Theme.Good else Theme.TextDim,

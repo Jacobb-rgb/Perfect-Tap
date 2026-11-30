@@ -315,7 +315,8 @@ return function(T, Loader)
 			T.eq(product.Boost, kindId, pass.Key .. ": its luck")
 		end
 		T.eq(MonetizationConfig.Products.TripleLuckyForever.Robux, 80, "Triple Lucky forever: 80 R$")
-		T.eq(MonetizationConfig.Products.HexaLuckyForever.Robux, 300, "Hexa Lucky forever: 300 R$")
+		T.eq(MonetizationConfig.Products.HexaLuckyForever.Robux, 300, "Octo Lucky forever: 300 R$")
+		T.eq(MonetizationConfig.Products.HexaLuckyForever.Name, "Octo Lucky Forever")
 		T.eq(next(BoostConfig.passStats(function()
 			return false
 		end)), nil, "no pass: nothing")
@@ -343,7 +344,8 @@ return function(T, Loader)
 		local hexa = cards[2]
 		T.eq(hexa.Kind, "HexaLucky")
 		T.truthy(hexa.Active, "active forever")
-		T.eq(hexa.Status, "ACTIVE: forever (your pass)")
+		T.eq(hexa.Status, "ACTIVE: forever (Octo Lucky pass)")
+		T.eq(hexa.Name, "Octo Lucky", "x8 is Octo (owner 2026-11-29)")
 		T.eq(hexa.Offers[1].Reason, "Forever", "the coin top-up says why")
 	end)
 

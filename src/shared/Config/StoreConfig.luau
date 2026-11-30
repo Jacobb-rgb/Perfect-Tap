@@ -21,7 +21,7 @@
 	  Egg        Royal eggs x1 / x3 / x5 / x10 (odds first)
 	  ServerLuck ore luck for the whole server: x2 / x3 / x5 / x6 tiles (Options: 30 min / 1 hour each)
 	  Wheel      Spin & Win spins (Options: 1 / 5 / 10)
-	  Luck       Triple / Hexa Lucky Forever (a game pass each, owner 2026-11-29)
+	  Luck       Triple Lucky / Octo Lucky Forever (a game pass each, owner 2026-11-29)
 	  Enchant    a Mythic enchant's game pass
 	  MoneyWide  the 2x Money pass as a wide band (the Cash tab)
 	A card with several Keys shows the first that fits the player (the
@@ -382,7 +382,7 @@ StoreConfig.Cards = {
 		Sheet = "clover_rainbow",
 		Section = "Boosts",
 		Row = 2,
-		Title = "Hexa Lucky",
+		Title = "Octo Lucky", -- (x8: "Octo", owner 2026-11-29)
 		Big = "x8",
 		Short = "Rarer ores while you mine, forever",
 	}),

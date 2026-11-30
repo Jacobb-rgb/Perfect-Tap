@@ -1425,6 +1425,9 @@ StoreView.ServerTierPaints = {
 	[5] = { hex("#cf96ff"), hex("#7a3ad6") },
 	[6] = { hex("#ffd84a"), hex("#ff6a1a") },
 } :: { [number]: { Color3 } }
+-- each tile's small four-leaf clover (owner 2026-11-30), from the shop's icon sheet: the
+-- rarer the tier, the richer the clover
+StoreView.ServerTierClovers = { [2] = "clover", [3] = "clover", [5] = "clover_gold", [6] = "clover_rainbow" } :: { [number]: string }
 
 --[[
 	Server Luck (owner 2026-11-29): a tile per tier (x2 / x3 / x5 / x6, MonetizationConfig
@@ -1492,6 +1495,19 @@ Looks.ServerLuck = function(holder, spec, w, h, m)
 			Size = if m.Compact then UDim2.fromOffset(side, 16) else UDim2.new(1, -8, 0, 18),
 			ZIndex = 7,
 		}, nil, 1)
+		-- the small clover (owner 2026-11-30): between the word and the buttons on a PC, over the
+		-- multiplier on a phone; the 3D clover until the shop's icon sheet shows
+		local cloverSize = if m.Compact then 30 else 40
+		local cloverAt = if m.Compact
+			then UDim2.new(0, 4 + math.floor(side / 2), 0.5, -46)
+			else UDim2.fromOffset(math.floor(tw / 2), math.floor((68 + th - 6 - bh) / 2))
+		local clover: GuiObject? = ShopFx.icon(tile, StoreView.ServerTierClovers[mult] or "clover", cloverSize, {
+			Name = "Clover",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = cloverAt,
+			ZIndex = 7,
+		}) or modelPicture(tile, "clover", "clover", cloverSize, cloverAt, 7)
+		idle(clover, true)
 		local options = byMult[mult]
 		local bgap = if m.Compact then 4 else 6
 		local stacked = m.Compact

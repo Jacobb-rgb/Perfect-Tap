@@ -427,13 +427,15 @@ local LIST: { Product } = {
 		Boost = "TripleLucky",
 		Mult = 3,
 	},
+	-- (owner 2026-11-29: x8 is "Octo", so the pass is Octo Lucky; its key and perk keep the
+	-- HexaLucky kind's name: the ore luck the timed Hexa Lucky x2.5 gives too)
 	{
 		Key = "HexaLuckyForever",
 		Grant = "Perks",
 		Kind = "GamePass",
 		Id = 0,
 		Robux = 300,
-		Name = "Hexa Lucky Forever",
+		Name = "Octo Lucky Forever",
 		Description = "Mining: ore luck x8 forever. Rare ores weigh x8, Epic x23, Legendary x64 and Mythic x181 (new odds shown before buying). Ore luck multipliers multiply, up to x8 in all.",
 		PaidRandom = true,
 		Perks = { "HexaLucky" },
@@ -619,10 +621,11 @@ local LIST: { Product } = {
 -- running counts; ore luck multipliers multiply up to x8 in all. Keys ServerLuck<Mult>x<Minutes>.
 MonetizationConfig.ServerLuckTiers = { 2, 3, 5, 6 }
 local SERVER_LUCK_PRICES = {
-	[2] = { [30] = 49, [60] = 89 },
-	[3] = { [30] = 79, [60] = 149 },
-	[5] = { [30] = 149, [60] = 269 },
-	[6] = { [30] = 199, [60] = 349 },
+	-- (owner 2026-11-30: "much cheaper": 10, 20, 40, ... for 30 minutes; an hour a bit under double)
+	[2] = { [30] = 10, [60] = 18 },
+	[3] = { [30] = 20, [60] = 35 },
+	[5] = { [30] = 40, [60] = 70 },
+	[6] = { [30] = 80, [60] = 140 },
 } :: { [number]: { [number]: number } }
 for _, mult in MonetizationConfig.ServerLuckTiers do
 	for _, minutes in { 30, 60 } do

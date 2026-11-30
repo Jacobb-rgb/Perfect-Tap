@@ -219,10 +219,11 @@ BoostConfig.RobuxOffers = {} :: { Offer }
 	OreLuckMult x8), so a pass owner gets nothing more from a timed boost of the same kind:
 	BoostService refuses a coin buy of it ("Forever").
 ]]
-export type Pass = { Kind: string, Perk: string, Key: string, Mult: number }
+export type Pass = { Kind: string, Perk: string, Key: string, Mult: number, Name: string }
 BoostConfig.Passes = {
-	TripleLucky = { Kind = "TripleLucky", Perk = "TripleLucky", Key = "TripleLuckyForever", Mult = 3 },
-	HexaLucky = { Kind = "HexaLucky", Perk = "HexaLucky", Key = "HexaLuckyForever", Mult = 8 },
+	TripleLucky = { Kind = "TripleLucky", Perk = "TripleLucky", Key = "TripleLuckyForever", Mult = 3, Name = "Triple Lucky" },
+	-- (shown as Octo Lucky: x8, owner 2026-11-29; the timed coin / wheel boost of the kind is Hexa Lucky x2.5)
+	HexaLucky = { Kind = "HexaLucky", Perk = "HexaLucky", Key = "HexaLuckyForever", Mult = 8, Name = "Octo Lucky" },
 } :: { [string]: Pass }
 for kindId, pass in BoostConfig.Passes do
 	local product = MonetizationConfig.Products[pass.Key]

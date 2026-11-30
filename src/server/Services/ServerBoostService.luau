@@ -15,7 +15,7 @@
 	  Notify. MonetizationService writes the buyer's PurchaseLog as for every grant.
 	- The effect is a Bonuses provider "ServerLuck": OreLuckMult x activeMult.
 	  OreLuckMult multiplies with the other multipliers (Hexa Lucky, the
-	  Hexa Lucky Forever pass) up to its cap (StatConfig, x8): the products'
+	  Octo Lucky Forever pass) up to its cap (StatConfig, x8): the products'
 	  text says so. It changes ore odds: a paid random item (MonetizationConfig
 	  PaidRandom, PolicyService rules in the Store).
 	- Clients read ReplicatedStorage attributes ServerLuckUntil (when the
