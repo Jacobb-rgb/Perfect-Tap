@@ -2,7 +2,7 @@
 
 The owner's brief (pasted prompt, 2026-11-29) plus the concept image in this chat: a big low-poly stone-block golem
 with moss, green glowing eyes and green crack lines; the Automated Miner as a mossy stone arch with a drill over a rock
-(drill → stone breaks → ore drops). **Status: plan, waiting for the owner's yes. Nothing built yet.**
+(drill → stone breaks → ore drops). **Status: the owner said yes on 2026-11-30 (with the prices below). Phase 2 next.**
 
 ## Owner decisions (2026-11-29)
 - The Automated Miner + Ore Cleaner **replace** the droppers (all 7), the Money Laser, the Furnace (all tiers), the
@@ -126,15 +126,15 @@ starter kit (Furnace + Crusher → Auto Miner + Ore Cleaner); podium "kept incom
 Alloy, Crushed and Drop go; migration v19 removes the machines and turns leftover ingots / crushed ore into coins at
 their sell value (Studio saves only). Map change → `WorldBuilder.Version` bump.
 
-## Start values (all in config; calibrated in Phase 9 with tools/lune/balance_sim.luau)
-| Thing | Proposal |
+## Start values (all in config; the owner set the prices on 2026-11-30, the rest is calibrated in Phase 9)
+| Thing | Value |
 |---|---|
-| Golem Worker price (1st…6th) | 15K / 250K / 4M / 60M / 900M / 12B |
-| Sack capacity / upgrade price | L1 25 (free) · L2 50: 100K · L3 100: 5M · L4 200: 250M |
+| Golem Worker price (1st…6th) | **250K** / 4M / 60M / 900M / 12B / 150B (owner: the first one 250K, then up) |
+| Sack capacity / upgrade price | L1 25 (free) · L2 50: 100K · L3 100: 5M · L4 200: 250M (owner: keep) |
 | Golem walk / drill | 12 studs/s · 5 s per ore |
-| Auto Miner | 250K, max 5 · speed L2-L6: 200K / 3M / 50M / 800M / 12B |
-| Ore Cleaner (Cleaning Plant) | 50K · speed L2-L5: 100K / 2M / 40M / 600M · Quality as today |
-| +2 Golem Slots pass | 50 R$ (not part of the Forgemaster's Pass) |
+| Auto Miner | **300K** (owner), max 5 · speed L2-L6: 200K / 3M / 50M / 800M / 12B |
+| Ore Cleaner (Cleaning Plant) | **100K** (owner) · speed L2-L5: 100K / 2M / 40M / 600M · Quality as today |
+| +2 Golem Slots pass | **50 R$** (owner's yes; not part of the Forgemaster's Pass) |
 
 ## Phases (each: build → Lune tests → `bash tools/check.sh` → QA review → commit → Czech summary + pictures)
 1. ✔ Inspect (this file).
