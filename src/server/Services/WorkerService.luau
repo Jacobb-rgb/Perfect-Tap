@@ -32,6 +32,9 @@
 	                                stays in the sack; Count = ores moved
 	  "UpgradeSack" { Id, Level }   Level = the next level (else "Stale"):
 	                                its price spent, the sack one level up
+	  "Sell"        { Id }          home with an empty sack ("CollectFirst"):
+	                                its pad and record go, SellShare of its
+	                                kind's price back (owner 2026-12-06)
 	The server owns every number: what a trip gives is WorkerTrip's
 	timeline from the saved State + Since, never anything a client sends.
 
@@ -56,6 +59,7 @@ local WorkerLogic = require(Shared.Workers.WorkerLogic)
 local WorkerTrip = require(Shared.Workers.WorkerTrip)
 local ItemData = require(Shared.Config.ItemData)
 local Net = require(Shared.Net)
+local Format = require(Shared.Util.Format)
 local Bonuses = require(script.Parent.Parent.Bonuses)
 local Guard = require(script.Parent.Parent.Guard)
 local Perks = require(script.Parent.Parent.Perks)
@@ -119,6 +123,7 @@ function WorkerService.paint(machine: PlacedMachine, record: Record?)
 	if record then
 		MachineService.setAttrs(machine, {
 			WorkerId = record.Id,
+			Kind = record.Kind,
 			State = record.State,
 			Since = record.Since,
 			Until = record.Until,
@@ -233,6 +238,10 @@ local function spawned(machine: PlacedMachine)
 		return
 	end
 	local before = machine.Entry.C
+	-- a pad that came without its golem's record (a dev kit, a support grant): make it now
+	if #WorkerLogic.list(data) < WorkerLogic.owned(data) then
+		WorkerLogic.reconcile(data)
+	end
 	local id = WorkerLogic.linkPad(data, machine.Entry)
 	WorkerService.paint(machine, if id then WorkerLogic.find(data, id) else nil)
 	if machine.Entry.C ~= before then
@@ -368,6 +377,39 @@ function WorkerService.act(player: Player, op: string, arg: any): (boolean, stri
 		end
 		record.Sack += 1
 		return true, nil, id, nil
+	elseif op == "Sell" then
+		if not home then
+			return false, "NotHome", id, nil
+		elseif WorkerLogic.loadCount(record) > 0 then
+			return false, "CollectFirst", id, nil
+		end
+		local kind = WorkerConfig.kind(record.Kind)
+		-- its pad: packed up off the plot first (MachineService's own pickup), then out of
+		-- the build menu with its record, in one step
+		local pads = padsOf[player]
+		if pads then
+			for machine in pads do
+				if machine.Entry.C == id then
+					local packed = MachineService.pickup(machine)
+					if not packed then
+						return false, "Stale", id, nil
+					end
+					break
+				end
+			end
+		end
+		local inventory = data.MachineInventory
+		local stock = if type(inventory) == "table" then tonumber(inventory[kind.Machine]) or 0 else 0
+		if stock < 1 then
+			return false, "Stale", id, nil
+		end
+		inventory[kind.Machine] = if stock > 1 then stock - 1 else nil
+		WorkerLogic.removeRecord(data, id)
+		local refund = WorkerConfig.sellPrice(kind.Id)
+		local coins = tonumber(data.Coins) or 0
+		-- (a refund, not income: TotalEarned stays)
+		data.Coins = (if coins == coins then coins else 0) + refund
+		return true, nil, id, refund
 	end
 	return false, "BadGolem", id, nil
 end
@@ -383,6 +425,9 @@ local function onWorkerAction(player: Player, action: any, arg: any)
 	end
 	DataService.changed(player)
 	answer(player, op, ok, reason, id, count)
+	if ok and op == "Sell" and count then
+		Net.fire("Notify", player, { Text = `Golem sold: +{Format.money(count)}`, Kind = "Reward" })
+	end
 	if ok and op == "Collect" and count and count > 0 then
 		local record = if data and id then WorkerLogic.find(data, id) else nil
 		local left = if record then WorkerLogic.loadCount(record) else 0
@@ -405,6 +450,8 @@ local function provide(player: Player, data: { [string]: any }, snapshot: { [str
 			if type(record) == "table" and type(record.Id) == "number" and type(record.Load) == "table" then
 				table.insert(list, {
 					Id = record.Id,
+					Kind = record.Kind,
+					SellPrice = WorkerConfig.sellPrice(record.Kind),
 					Sack = record.Sack,
 					Capacity = WorkerConfig.capacity(record.Sack),
 					Floor = record.Floor,
@@ -477,10 +524,12 @@ WorkerService._test = {
 }
 
 function WorkerService.init()
-	MachineService.register(WorkerConfig.MachineId, {
-		spawned = spawned,
-		removed = removed,
-	})
+	for _, kind in WorkerConfig.Kinds do
+		MachineService.register(kind.Machine, {
+			spawned = spawned,
+			removed = removed,
+		})
+	end
 	StateService.addProvider(provide)
 	Net.on("WorkerAction", onWorkerAction)
 	DataService.onLoaded(loaded)

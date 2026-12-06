@@ -77,13 +77,7 @@ ShopkeeperConfig.Shops = {
 	},
 	Enchant = { Golem = "AetherKing", Size = 1.4, Hello = { "Want some magic?", "Runes for your blaster!" }, Thanks = THANKS },
 	Vault = { Golem = "DragonKing", Size = 1.45, Hello = { "The best blasters are here!", "Welcome to the Vault!" }, Thanks = THANKS },
-	Droppers = {
-		Golem = "EmberHatchling",
-		Size = 1.5,
-		Lit = false,
-		Hello = { "Droppers! Ore all day!", "Need a dropper?" },
-		Thanks = THANKS,
-	},
+	-- (the DROPPERS shop's keeper went with its house 2026-12-06)
 	Backpacks = { Golem = "SkySprite", Size = 1.5, Hello = { "Need a bigger backpack?", "Carry more ore!" }, Thanks = THANKS },
 } :: { [string]: Shop }
 
@@ -123,7 +117,7 @@ function ShopkeeperConfig.buyShops(event: string, payload: any): { string }?
 		return nil
 	end
 	if event == "ShopResult" then
-		return { "Tech", "Droppers" }
+		return { "Tech" }
 	elseif event == "VaultResult" then
 		return { "Vault" }
 	elseif event == "BackpackResult" and payload.Op == "Buy" then

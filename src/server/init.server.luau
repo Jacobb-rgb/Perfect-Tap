@@ -43,10 +43,10 @@ local ORDER = {
 	"SellService",
 	"LogisticsService", -- Splitter, Sorter, Robot Arm, Sell Box
 	"FeederService", -- the Ore Feeder: holds the ore you put in, feeds it to the line (owner 2026-11-07)
-	"DropperService", -- the droppers push Drops onto the belts, the Money Laser doubles them (after LogisticsService)
 	"PowerService", -- power networks: machine speeds, cable attributes
 	"ShopService",
 	"WorkerService", -- Golem Workers: links each Golem Pad to its golem, the pads' attributes, State "Workers" (after Machine, Shop, State)
+	"MinerService", -- the Auto Miner -> Ore Cleaner -> Ore Pen chain (after Machine, Processing, Pen, Elevator)
 	"ElevatorService", -- the mine elevator (after EconomyService, StateService and WorldService)
 	"VaultService", -- the Blaster Vault shop (buy the next blaster level, the crate opening)
 	"MonetizationService", -- the one ProcessReceipt callback (grant handlers register in init)

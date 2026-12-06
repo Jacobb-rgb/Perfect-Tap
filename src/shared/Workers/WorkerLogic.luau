@@ -25,6 +25,7 @@ local WorkerLogic = {}
 
 export type Record = {
 	Id: number,
+	Kind: string, -- WorkerConfig.Kinds Id (its pad's kind)
 	Sack: number,
 	Floor: string,
 	Load: { [string]: number },
@@ -36,7 +37,6 @@ export type Record = {
 	Mined: number, -- ores drilled this trip
 }
 
-local PAD = WorkerConfig.MachineId
 local MAX_KEY_LENGTH = 64
 local MAX_FLOOR_LENGTH = 32
 local MAX_COUNT = 1e6
@@ -50,15 +50,24 @@ local function whole(v: any): boolean
 	return finite(v) and v == math.floor(v)
 end
 
--- Is this saved entry a Golem Pad?
-function WorkerLogic.isPad(entry: any): boolean
-	return type(entry) == "table" and entry.Id == PAD
+-- The kind (WorkerConfig.Kinds Id) of a saved entry that is a golem's pad, else nil.
+function WorkerLogic.kindOfPad(entry: any): string?
+	if type(entry) ~= "table" then
+		return nil
+	end
+	local kind = WorkerConfig.KindByMachine[entry.Id]
+	return if kind then kind.Id else nil
 end
 
--- The placed Golem Pads, in saved order. A client's State snapshot has no
--- PlacedMachines, only Placed ({ Id, X, Z, R, L? }: BuildService): read that
--- there, so the shop's price and slot count match the server's.
-function WorkerLogic.pads(data: { [string]: any }): { { [string]: any } }
+-- Is this saved entry a golem's pad (any kind)?
+function WorkerLogic.isPad(entry: any): boolean
+	return WorkerLogic.kindOfPad(entry) ~= nil
+end
+
+-- The placed golem pads (of `kindId`, or every kind), in saved order. A client's
+-- State snapshot has no PlacedMachines, only Placed ({ Id, X, Z, R, L? }:
+-- BuildService): read that there, so the shop's slot count matches the server's.
+function WorkerLogic.pads(data: { [string]: any }, kindId: string?): { { [string]: any } }
 	local out = {}
 	local placed = data.PlacedMachines
 	if placed == nil then
@@ -66,7 +75,8 @@ function WorkerLogic.pads(data: { [string]: any }): { { [string]: any } }
 	end
 	if type(placed) == "table" then
 		for _, entry in placed do
-			if WorkerLogic.isPad(entry) then
+			local kind = WorkerLogic.kindOfPad(entry)
+			if kind and (kindId == nil or kind == kindId) then
 				table.insert(out, entry)
 			end
 		end
@@ -74,32 +84,49 @@ function WorkerLogic.pads(data: { [string]: any }): { { [string]: any } }
 	return out
 end
 
--- Golem Pads waiting in the build inventory.
-function WorkerLogic.inventory(data: { [string]: any }): number
+-- Golem pads (of `kindId`, or every kind) waiting in the build inventory.
+function WorkerLogic.inventory(data: { [string]: any }, kindId: string?): number
 	local inventory = data.MachineInventory
-	local n = if type(inventory) == "table" then inventory[PAD] else nil
-	return if finite(n) and n > 0 then math.floor(math.min(n, 1e9)) else 0
+	if type(inventory) ~= "table" then
+		return 0
+	end
+	local total = 0
+	for _, kind in WorkerConfig.Kinds do
+		if kindId == nil or kind.Id == kindId then
+			local n = inventory[kind.Machine]
+			if finite(n) and n > 0 then
+				total += math.floor(math.min(n, 1e9))
+			end
+		end
+	end
+	return total
 end
 
-local function setInventory(data: { [string]: any }, n: number)
+local function setInventory(data: { [string]: any }, kindId: string, n: number)
 	local inventory = data.MachineInventory
 	if type(inventory) ~= "table" then
 		inventory = {}
 		data.MachineInventory = inventory
 	end
 	-- (MachineInventory keeps no zero keys)
-	inventory[PAD] = if n > 0 then n else nil
+	inventory[WorkerConfig.kind(kindId).Machine] = if n > 0 then n else nil
 end
 
--- How many golems the player owns: every Golem Pad, placed or not.
+-- How many golems the player owns: every golem pad, placed or not.
 function WorkerLogic.owned(data: { [string]: any }): number
 	return #WorkerLogic.pads(data) + WorkerLogic.inventory(data)
 end
 
--- A fresh golem record.
-function WorkerLogic.newRecord(id: number): Record
+-- How many golems of one kind the player owns.
+function WorkerLogic.ownedOf(data: { [string]: any }, kindId: string): number
+	return #WorkerLogic.pads(data, kindId) + WorkerLogic.inventory(data, kindId)
+end
+
+-- A fresh golem record (a Stone golem unless `kindId` says otherwise).
+function WorkerLogic.newRecord(id: number, kindId: string?): Record
 	return {
 		Id = id,
+		Kind = WorkerConfig.kind(kindId).Id,
 		Sack = 1,
 		Floor = "",
 		Load = {},
@@ -149,6 +176,8 @@ function WorkerLogic.clean(raw: any): Record?
 			raw[key] = nil
 		end
 	end
+	-- (a golem saved before the kinds, 2026-12-06, is a Stone golem)
+	raw.Kind = WorkerConfig.kind(raw.Kind).Id
 	raw.Sack = WorkerConfig.sackLevel(raw.Sack)
 	local floor = raw.Floor
 	raw.Floor = if type(floor) == "string" and #floor <= MAX_FLOOR_LENGTH then floor else ""
@@ -229,12 +258,12 @@ function WorkerLogic.loadCount(record: Record): number
 end
 
 --[[
-	Makes the records match the pads (see the header). Run on every load
-	(Migrations) and after every golem bought (ShopService), in the same
-	step as the write. Records are cleaned (junk and duplicate Ids go) and
-	sorted by Id; new records take the lowest free Id. A placed pad keeps
-	its golem when its C names a record no earlier pad claimed; any other
-	pad gets the first unclaimed record (or none, past the records).
+	Makes the records match the pads (see the header), kind by kind. Run on
+	every load (Migrations) and after every golem bought (ShopService), in the
+	same step as the write. Records are cleaned (junk and duplicate Ids go)
+	and sorted by Id; new records take the lowest free Id. A placed pad keeps
+	its golem when its C names a record of its kind no earlier pad claimed;
+	any other pad gets the first unclaimed record of its kind (or none).
 ]]
 function WorkerLogic.reconcile(data: { [string]: any })
 	local workers = data.Workers
@@ -260,41 +289,55 @@ function WorkerLogic.reconcile(data: { [string]: any })
 		end
 	end
 
-	local pads = WorkerLogic.pads(data)
-	-- (the most golems a save can hold: WorkerConfig.MaxRecordId, not the price list's length)
+	-- (the most golems a save can hold: WorkerConfig.MaxRecordId)
 	local max = WorkerConfig.MaxRecordId
-	local stock = WorkerLogic.inventory(data)
-	-- more pads than there can be golems (junk): the inventory holds only what can be one
-	if #pads + stock > max then
-		stock = math.max(0, max - #pads)
-		setInventory(data, stock)
-	end
-	local owned = #pads + stock
-	-- a golem for every pad
+	local room = max - #WorkerLogic.pads(data)
 	local free = 1
-	while #list < math.min(owned, max) do
-		while ids[free] do
-			free += 1
+	for _, kind in WorkerConfig.Kinds do
+		local pads = WorkerLogic.pads(data, kind.Id)
+		local stock = WorkerLogic.inventory(data, kind.Id)
+		-- more pads than there can be golems (junk): the inventory holds only what can be one
+		if stock > math.max(0, room) then
+			stock = math.max(0, room)
+			setInventory(data, kind.Id, stock)
 		end
-		ids[free] = true
-		table.insert(list, WorkerLogic.newRecord(free))
-	end
-	-- a pad for every golem (never lose one)
-	if #list > owned then
-		stock += #list - owned
-		setInventory(data, stock)
+		room -= stock
+		local owned = #pads + stock
+		local have = 0
+		for _, record in list do
+			if record.Kind == kind.Id then
+				have += 1
+			end
+		end
+		-- a golem for every pad of this kind
+		while have < owned and #list < max do
+			while ids[free] do
+				free += 1
+			end
+			ids[free] = true
+			table.insert(list, WorkerLogic.newRecord(free, kind.Id))
+			have += 1
+		end
+		-- a pad for every golem of this kind (never lose one)
+		if have > owned then
+			setInventory(data, kind.Id, stock + have - owned)
+		end
 	end
 	table.sort(list, function(a: Record, b: Record): boolean
 		return a.Id < b.Id
 	end)
 	workers.List = list
 
-	-- who lives on which pad
+	-- who lives on which pad (a record of the pad's own kind)
+	local kindOf: { [number]: string } = {}
+	for _, record in list do
+		kindOf[record.Id] = record.Kind
+	end
 	local claimed: { [number]: boolean } = {}
 	local homeless = {}
-	for _, pad in pads do
+	for _, pad in WorkerLogic.pads(data) do
 		local c = pad.C
-		if whole(c) and ids[c] and not claimed[c] then
+		if whole(c) and kindOf[c] == WorkerLogic.kindOfPad(pad) and not claimed[c] then
 			claimed[c] = true
 		else
 			pad.C = nil
@@ -302,14 +345,27 @@ function WorkerLogic.reconcile(data: { [string]: any })
 		end
 	end
 	for _, pad in homeless do
+		local kind = WorkerLogic.kindOfPad(pad)
 		for _, record in list do
-			if not claimed[record.Id] then
+			if record.Kind == kind and not claimed[record.Id] then
 				claimed[record.Id] = true
 				pad.C = record.Id
 				break
 			end
 		end
 	end
+end
+
+-- Takes golem `id`'s record out of the save (it was sold). Returns the record, or nil.
+function WorkerLogic.removeRecord(data: { [string]: any }, id: number): Record?
+	local list = WorkerLogic.list(data)
+	for i, record in list do
+		if record.Id == id then
+			table.remove(list, i)
+			return record
+		end
+	end
+	return nil
 end
 
 --[[
@@ -328,12 +384,14 @@ function WorkerLogic.linkPad(data: { [string]: any }, entry: { [string]: any }):
 			claimed[pad.C] = true
 		end
 	end
+	local kind = WorkerLogic.kindOfPad(entry)
 	local c = entry.C
-	if whole(c) and not claimed[c] and WorkerLogic.find(data, c) then
+	local named = if whole(c) then WorkerLogic.find(data, c) else nil
+	if named and named.Kind == kind and not claimed[c] then
 		return c
 	end
 	for _, record in WorkerLogic.list(data) do
-		if not claimed[record.Id] then
+		if record.Kind == kind and not claimed[record.Id] then
 			entry.C = record.Id
 			return record.Id
 		end

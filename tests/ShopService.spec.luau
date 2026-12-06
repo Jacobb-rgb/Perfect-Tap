@@ -330,7 +330,7 @@ return function(T, Loader)
 		local toast = notes(w, "Notify")
 		T.eq(#toast, 1, "one toast")
 		T.eq(toast[1].A.Kind, "Reward")
-		T.eq(toast[1].A.Text, "Bought a Cleaning Plant! Go to your BASE and open BUILD to place it.")
+		T.eq(toast[1].A.Text, "Bought an Ore Cleaner! Go to your BASE and open BUILD to place it.")
 		T.eq(#w.bought, 1, "onBought")
 		local bought = w.bought[1].Bought
 		T.eq(bought.Item, "AutoCleaner")
@@ -372,8 +372,8 @@ return function(T, Loader)
 		T.eq(w.data.MachineInventory.Conveyor, EconomyConfig.TechShop.MaxOwned)
 		refused(w, req("Conveyor", 1), "MaxOwned", "at 999")
 		-- placed machines don't count toward the cap
-		table.insert(w.data.PlacedMachines, { Id = "Crusher", X = 1, Z = 1, R = 0 })
-		T.eq(buy(w, req("Crusher")).Ok, true, "placed ones don't count")
+		table.insert(w.data.PlacedMachines, { Id = "Polisher", X = 1, Z = 1, R = 0 })
+		T.eq(buy(w, req("Polisher")).Ok, true, "placed ones don't count")
 		-- retired machines are not sold
 		for _, id in { "StorageCrate", "Anvil", "SellChute" } do
 			refused(w, req(id), "BadItem", "retired " .. id)
@@ -382,7 +382,7 @@ return function(T, Loader)
 
 	withWorld("ShopService: refusals answer with a reason and change nothing", function(w)
 		w.data.Coins = 100
-		refused(w, req("Crusher"), "NoCoins", "too poor")
+		refused(w, req("Polisher"), "NoCoins", "too poor")
 		refused(w, req("Upgrade:Crusher:Speed", nil, 1), "NoCoins", "too poor for a level")
 		-- bad payloads
 		local function bad(payload: any, item: string, label: string)
@@ -436,14 +436,14 @@ return function(T, Loader)
 		standAtPlot(w, 1, GameConfig.BuildRange - 1)
 		T.eq(ShopService.counterNear(w.player, ShopService.Range), nil, "nowhere near the counter")
 		T.truthy(ShopService.nearOwnPlot(w.player), "near the own plot")
-		T.eq(ShopService.placeFor(w.player, EconomyConfig.techItem("Crusher")), "Base")
-		local crusher = MachineData.ById.Crusher
+		T.eq(ShopService.placeFor(w.player, EconomyConfig.techItem("Polisher")), "Base")
+		local crusher = MachineData.ById.Polisher
 		w.data.Coins = crusher.Price
-		local result = buy(w, req("Crusher"))
+		local result = buy(w, req("Polisher"))
 		T.eq(result.Ok, true, "bought at the base")
-		T.eq(w.data.MachineInventory.Crusher, 1, "in the Build menu")
+		T.eq(w.data.MachineInventory.Polisher, 1, "in the Build menu")
 		T.eq(w.data.Coins, 0, "paid")
-		T.eq(notes(w, "Notify")[1].A.Text, "Bought a Crusher! Open BUILD to place it.", "the base toast")
+		T.eq(notes(w, "Notify")[1].A.Text, "Bought a Polisher! Open BUILD to place it.", "the base toast")
 		T.eq(#w.bought, 1, "onBought")
 		local belt = MachineData.ById.Conveyor
 		w.data.Coins = belt.Price * 5
@@ -451,14 +451,14 @@ return function(T, Loader)
 		T.eq(notes(w, "Notify")[2].A.Text, "Bought 5 Conveyors! Open BUILD to place them.")
 		-- every other check still runs at the base
 		w.data.Coins = 1
-		refused(w, req("Crusher"), "NoCoins", "too poor at the base")
+		refused(w, req("Polisher"), "NoCoins", "too poor at the base")
 		w.data.Coins = 1e9
 		refused(w, req("Conveyor", EconomyConfig.TechShop.MaxCount + 1), "BadCount", "too many at the base")
 		refused(w, req("StorageCrate"), "BadItem", "retired at the base")
 		w.data.MachineInventory.IronBox = EconomyConfig.TechShop.MaxOwned
 		refused(w, req("IronBox"), "MaxOwned", "999 at the base")
 		-- the counter's toast where both are near is never asked for: the base wins
-		T.eq(ShopService.boughtText(w.player, w.bought[1].Bought, "Base"), "Bought a Crusher! Open BUILD to place it.")
+		T.eq(ShopService.boughtText(w.player, w.bought[1].Bought, "Base"), "Bought a Polisher! Open BUILD to place it.")
 	end)
 
 	withWorld("ShopService: far from both your plot and the counter a machine buy is refused", function(w)
@@ -523,7 +523,7 @@ return function(T, Loader)
 		local bellows = EconomyConfig.techItem("Bellows")
 		T.truthy(ShopService.atMachine(speed) and ShopService.atMachine(quality) and ShopService.atMachine(bellows))
 		T.falsy(ShopService.atMachine(EconomyConfig.techItem("Slots")), "Slots: at the counter")
-		T.falsy(ShopService.atMachine(EconomyConfig.techItem("Crusher")), "machines: counter or base")
+		T.falsy(ShopService.atMachine(EconomyConfig.techItem("Polisher")), "machines: counter or base")
 		T.truthy(Reasons.AtMachine, "the refusal has a text")
 		-- no machines: never at the counter, never at the base
 		w.machines = {}
@@ -576,7 +576,7 @@ return function(T, Loader)
 		local one = { Item = "AutoCleaner", Kind = "Machine", Machine = "AutoCleaner", Count = 1, Price = 1 }
 		local five = { Item = "Conveyor", Kind = "Machine", Machine = "Conveyor", Count = 5, Price = 5 }
 		local box = { Item = "IronBox", Kind = "Machine", Machine = "IronBox", Count = 1, Price = 1 }
-		T.eq(ShopService.boughtText(nil, one, "Base"), "Bought a Cleaning Plant! Open BUILD to place it.")
+		T.eq(ShopService.boughtText(nil, one, "Base"), "Bought an Ore Cleaner! Open BUILD to place it.")
 		T.eq(ShopService.boughtText(nil, five, "Base"), "Bought 5 Conveyors! Open BUILD to place them.")
 		T.eq(ShopService.boughtText(nil, box, "Base"), "Bought an Iron Box! Open BUILD to place it.")
 		-- the one belt's level: the same name as the panel's "Belt Speed" (review 11-08)
@@ -585,7 +585,7 @@ return function(T, Loader)
 		T.eq(ShopService.boughtText(nil, belt, "Machine"), "Belt Speed level 1: all your belts run faster!")
 		local crusher = { Item = "Upgrade:Crusher:Speed", Kind = "Upgrade", Machine = "Crusher", Upgrade = "Speed", Level = 2, Price = 1 }
 		T.eq(ShopService.boughtText(nil, crusher, "Machine"), "Crusher Speed level 2: every Crusher works faster!")
-		T.eq(ShopService.boughtText(nil, one, "Counter"), "Bought a Cleaning Plant! Go to your BASE and open BUILD to place it.")
+		T.eq(ShopService.boughtText(nil, one, "Counter"), "Bought an Ore Cleaner! Go to your BASE and open BUILD to place it.")
 		T.eq(ShopService.boughtText(nil, five, "Counter"), "Bought 5 Conveyors! Go to your BASE and open BUILD to place them.")
 		T.eq(
 			ShopService.boughtText(nil, box, nil),
@@ -618,7 +618,7 @@ return function(T, Loader)
 		T.eq(w.data.MachineUpgrades.AutoCleaner.Quality, 2)
 		T.eq(w.data.Coins, 5)
 		T.eq(w.data.MachineUpgrades.AutoCleaner.Speed, nil, "Speed untouched")
-		T.eq(notes(w, "Notify")[2].A.Text, "Cleaning Plant Quality level 2: better grades on every Cleaning Plant!")
+		T.eq(notes(w, "Notify")[2].A.Text, "Ore Cleaner Quality level 2: better grades on every Ore Cleaner!")
 		local bought = w.bought[2].Bought
 		T.eq(bought.Kind, "Upgrade")
 		T.eq(bought.Upgrade, "Quality")
@@ -716,9 +716,9 @@ return function(T, Loader)
 		w.data.MachineInventory = nil
 		T.eq(buy(w, req("Conveyor", 3)).Ok, true, "no inventory table")
 		T.eq(w.data.MachineInventory.Conveyor, 3)
-		w.data.MachineInventory.Crusher = 0 / 0
-		T.eq(buy(w, req("Crusher")).Ok, true, "a NaN count")
-		T.eq(w.data.MachineInventory.Crusher, 1)
+		w.data.MachineInventory.Polisher = 0 / 0
+		T.eq(buy(w, req("Polisher")).Ok, true, "a NaN count")
+		T.eq(w.data.MachineInventory.Polisher, 1)
 		-- broken coins: nothing can be bought
 		w.data.Coins = 0 / 0
 		local inventory = w.data.MachineInventory.Conveyor
@@ -842,7 +842,7 @@ return function(T, Loader)
 		end
 		T.eq(tabs.Automation, #EconomyConfig.PenAutomation.Prices, "one row per pen automation level")
 		T.eq(refs.Rows.Conveyor and #refs.Rows.Conveyor.Buttons, 2, "BUY 1 / BUY 5 on belts")
-		T.eq(#refs.Rows.Crusher.Buttons, 1, "one BUY on other machines")
+		T.eq(#refs.Rows.Polisher.Buttons, 1, "one BUY on other machines")
 		for _, machine in MachineData.Buildable do
 			T.eq(refs.Rows[machine.Id] ~= nil, not machine.NotSold, "row " .. machine.Id)
 		end
@@ -868,7 +868,7 @@ return function(T, Loader)
 		local belt = MachineData.ById.Conveyor
 		local s = state({
 			MachineInventory = { Conveyor = 3, AutoCleaner = EconomyConfig.TechShop.MaxOwned },
-			Placed = { { Id = "Conveyor" }, { Id = "Conveyor" }, { Id = "ClayFurnace" } },
+			Placed = { { Id = "Conveyor" }, { Id = "Conveyor" }, { Id = "IronBox" } },
 		})
 		local cards = TechShopView.cards(s, belt.Price * 2)
 		local conveyor = cardById(cards, "Conveyor")
@@ -888,15 +888,15 @@ return function(T, Loader)
 		T.falsy(conveyor.Buys[2].CanBuy, "five not")
 		T.eq(conveyor.Buys[2].Reason, "NoCoins")
 		-- 999 Cleaning Plants wait in the Build menu: the machine slots are full (a warning)
-		local furnace = cardById(cards, "ClayFurnace")
+		local furnace = cardById(cards, "IronBox")
 		T.eq(furnace.Detail, "Build menu: 0  •  Placed: 1  •  Slots 1/10 (+999 waiting)")
 		T.eq(furnace.DetailColor, Theme.Bad, "slots full: red")
 		T.eq(furnace.PriceSub, "each")
 		T.eq(furnace.Buys[1].Text, "BUY")
-		T.truthy(cardById(TechShopView.cards(s, 1e6), "ClayFurnace").Buys[1].CanBuy, "a warning only: still for sale")
-		T.eq(cardById(cards, "Crusher").Detail, "You don't have one yet  •  Slots 1/10 (+999 waiting)")
+		T.truthy(cardById(TechShopView.cards(s, 1e6), "IronBox").Buys[1].CanBuy, "a warning only: still for sale")
+		T.eq(cardById(cards, "Polisher").Detail, "You don't have one yet  •  Slots 1/10 (+999 waiting)")
 		local cleaner = cardById(cards, "AutoCleaner")
-		T.eq(cleaner.Title, "Cleaning Plant", "the UI name")
+		T.eq(cleaner.Title, "Ore Cleaner", "the UI name")
 		T.eq(cleaner.Buys[1].Reason, "MaxOwned", "999 in the Build menu")
 		T.eq(cleaner.Detail, Reasons.MaxOwned)
 		T.eq(TechShopView.placedCount(s, "Conveyor"), 2)
@@ -917,14 +917,14 @@ return function(T, Loader)
 		end
 		local ok, err = pcall(function()
 			local belt = MachineData.ById.Conveyor
-			local furnace = MachineData.ById.ClayFurnace
+			local furnace = MachineData.ById.IronBox
 			local cards = TechShopView.cards(state(), belt.Price * 2 + 1)
 			local conveyor = cardById(cards, "Conveyor")
 			T.eq(conveyor.PriceText, Format.money(belt.Price * 2 + 1), "one belt as quoted")
 			T.eq(conveyor.PriceSub, "5 for " .. Format.money(belt.Price * 10 + 1), "five as quoted")
 			T.eq(conveyor.PriceColor, Theme.Coin, "affordable at the quote")
 			T.eq(conveyor.Buys[1].Price, belt.Price * 2 + 1, "the button agrees")
-			local plant = cardById(TechShopView.cards(state(), furnace.Price * 2), "ClayFurnace")
+			local plant = cardById(TechShopView.cards(state(), furnace.Price * 2), "IronBox")
 			T.eq(plant.PriceText, Format.money(furnace.Price * 2 + 1))
 			T.eq(plant.PriceColor, Theme.Bad, "one short of the quote: red")
 		end)
@@ -964,31 +964,31 @@ return function(T, Loader)
 			return card.Detail, card.DetailColor
 		end
 		local build = { MachinesUsed = 8, MachineSlots = 10, ConveyorsUsed = 30, ConveyorSlots = 40 }
-		local text, color = detail(build, {}, "Crusher")
+		local text, color = detail(build, {}, "Polisher")
 		T.eq(text, "You don't have one yet  •  Slots 8/10")
 		T.eq(color, Theme.TextDim, "room left: no warning")
-		text, color = detail(build, { Crusher = 1 }, "Crusher")
+		text, color = detail(build, { Polisher = 1 }, "Polisher")
 		T.eq(text, "Build menu: 1  •  Placed: 0  •  Slots 8/10")
 		T.eq(color, Theme.Text)
 		-- what waits in the Build menu fills the last slots
-		text, color = detail(build, { Crusher = 1, IronBox = 1 }, "AutoCleaner")
+		text, color = detail(build, { Polisher = 1, IronBox = 1 }, "AutoCleaner")
 		T.eq(text, "You don't have one yet  •  Slots 8/10 (+2 waiting)")
 		T.eq(color, Theme.Bad, "full: red")
-		text = detail({ MachinesUsed = 10, MachineSlots = 10, ConveyorsUsed = 0, ConveyorSlots = 40 }, {}, "Crusher")
+		text = detail({ MachinesUsed = 10, MachineSlots = 10, ConveyorsUsed = 0, ConveyorSlots = 40 }, {}, "Polisher")
 		T.eq(text, "You don't have one yet  •  Slots full 10/10")
 		-- belts use belt slots; machines waiting don't fill them
-		text, color = detail(build, { Crusher = 5 }, "Conveyor")
+		text, color = detail(build, { Polisher = 5 }, "Conveyor")
 		T.eq(text, "You don't have one yet  •  Belt slots 30/40")
 		T.eq(color, Theme.TextDim)
 		text, color = detail(build, { Conveyor = 10 }, "Conveyor")
 		T.eq(text, "Build menu: 10  •  Placed: 0  •  Belt slots 30/40", "the Build menu count says what waits")
 		T.eq(color, Theme.Bad)
-		text, color = detail(build, { Crusher = 2 }, "Crusher")
+		text, color = detail(build, { Polisher = 2 }, "Polisher")
 		T.eq(text, "Build menu: 2  •  Placed: 0  •  Slots 8/10")
 		T.eq(color, Theme.Bad, "your own waiting machines fill the slots")
 		-- no Build field: worked out from Placed, Upgrades and the Workshop pass
 		local slots = TechShopView.slots(state({
-			Placed = { { Id = "CleaningStation" }, { Id = "Crusher" }, { Id = "Conveyor" }, { Id = "Nope" } },
+			Placed = { { Id = "CleaningStation" }, { Id = "Polisher" }, { Id = "Conveyor" }, { Id = "Nope" } },
 			Upgrades = { ExtraSlots = 2 },
 			Perks = { Workshop = true },
 		}))
@@ -998,7 +998,7 @@ return function(T, Loader)
 		T.eq(slots.ConveyorSlots, MachineData.conveyorSlots(true))
 		T.eq(TechShopView.slots(nil).MachineSlots, MachineData.BaseMachineSlots, "no state")
 		-- the machine count you have: Build menu + placed
-		T.eq(TechShopView.haveCount(state({ MachineInventory = { Crusher = 2 }, Placed = { { Id = "Crusher" } } }), "Crusher"), 3)
+		T.eq(TechShopView.haveCount(state({ MachineInventory = { Polisher = 2 }, Placed = { { Id = "Polisher" } } }), "Polisher"), 3)
 	end)
 
 	T.test("TechShopView: levelled cards ask for the next level and say what it gives", function()
@@ -1545,7 +1545,7 @@ return function(T, Loader)
 		T.truthy(TechShopView.firstButton(refs, "Machines") == belt.Buttons[1], "else the first button")
 		TechShopView.setCoins(refs, 12480)
 		T.eq(refs.BalanceAmount.Text, "$12.5K")
-		TechShopView.showReceipt(refs, "Bought a Crusher!", refs.Title.TextColor3)
+		TechShopView.showReceipt(refs, "Bought a Polisher!", refs.Title.TextColor3)
 		T.truthy(refs.Receipt.Visible and not refs.Subtitle.Visible, "receipt")
 		TechShopView.hideReceipt(refs)
 		T.truthy(refs.Subtitle.Visible and not refs.Receipt.Visible, "subtitle back")
@@ -1570,17 +1570,17 @@ return function(T, Loader)
 			local live = picture ~= nil and picture:FindFirstChild("View") ~= nil and type(picture:GetAttribute("Icon")) == "string"
 			T.truthy(drawn or live, "icon " .. row.Id)
 		end
-		T.eq(refs.Rows.Crusher.Icon.Picture:GetAttribute("Icon"), "machine_Crusher", "a machine: its 3D picture")
-		T.falsy(refs.Rows.Crusher.Icon.Picture.View:FindFirstChildOfClass("Model"), "a closed shop builds no models")
+		T.eq(refs.Rows.Polisher.Icon.Picture:GetAttribute("Icon"), "machine_Polisher", "a machine: its 3D picture")
+		T.falsy(refs.Rows.Polisher.Icon.Picture.View:FindFirstChildOfClass("Model"), "a closed shop builds no models")
 		-- open: the shown tab's cards get their models (built once)
 		refs.Gui.Enabled = true
 		TechShopView.setTab(refs, "Machines")
 		TechShopView.setCards(refs, TechShopView.cards(s, 100))
-		T.truthy(refs.Rows.Crusher.Icon.Picture.View:FindFirstChildOfClass("Model"), "the open tab's pictures")
+		T.truthy(refs.Rows.Polisher.Icon.Picture.View:FindFirstChildOfClass("Model"), "the open tab's pictures")
 		local other = TechShopView.build(false)
 		other.Gui.Enabled = true
 		TechShopView.setTab(other, "Upgrades")
 		TechShopView.setCards(other, TechShopView.cards(s, 100))
-		T.falsy(other.Rows.Crusher.Icon.Picture.View:FindFirstChildOfClass("Model"), "not the hidden tabs'")
+		T.falsy(other.Rows.Polisher.Icon.Picture.View:FindFirstChildOfClass("Model"), "not the hidden tabs'")
 	end)
 end

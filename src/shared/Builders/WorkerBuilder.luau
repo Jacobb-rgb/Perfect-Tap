@@ -188,6 +188,100 @@ function WorkerBuilder.golem(fill: number?): Model
 	return model
 end
 
+--[[
+	Golem looks by rarity (a proposal for the owner, 2026-12-06: "the worst is this one,
+	then the lava one, then the crystal one"): restyle(model, look) repaints a golem()
+	build: its stone blocks, its moss (lava crust, crystal, gold) and its glow, and adds
+	the look's few extra parts (crystal shards, a crown). "Stone" is golem() as built.
+]]
+export type Look = {
+	Stone: Color3,
+	StoneDark: Color3,
+	StoneLight: Color3,
+	StoneMaterial: Enum.Material,
+	Moss: Color3,
+	MossLight: Color3,
+	MossMaterial: Enum.Material,
+	Glow: Color3,
+	Extra: string?, -- "Shards" | "Crown"
+}
+WorkerBuilder.Looks = {
+	Lava = {
+		Stone = rgb(66, 58, 60),
+		StoneDark = rgb(46, 40, 44),
+		StoneLight = rgb(88, 76, 76),
+		StoneMaterial = Enum.Material.Basalt,
+		Moss = rgb(255, 112, 36),
+		MossLight = rgb(255, 170, 60),
+		MossMaterial = Enum.Material.Neon,
+		Glow = rgb(255, 150, 50),
+	},
+	Crystal = {
+		Stone = rgb(96, 116, 168),
+		StoneDark = rgb(72, 88, 136),
+		StoneLight = rgb(130, 150, 200),
+		StoneMaterial = Enum.Material.Slate,
+		Moss = rgb(120, 226, 255),
+		MossLight = rgb(190, 246, 255),
+		MossMaterial = Enum.Material.Glass,
+		Glow = rgb(110, 240, 255),
+		Extra = "Shards",
+	},
+	Royal = {
+		Stone = rgb(236, 232, 224),
+		StoneDark = rgb(206, 200, 192),
+		StoneLight = rgb(250, 248, 244),
+		StoneMaterial = Enum.Material.Marble,
+		Moss = rgb(240, 186, 52),
+		MossLight = rgb(255, 214, 90),
+		MossMaterial = Enum.Material.Metal,
+		Glow = rgb(196, 120, 255),
+		Extra = "Crown",
+	},
+} :: { [string]: Look }
+
+function WorkerBuilder.restyle(model: Model, lookName: string)
+	local look = WorkerBuilder.Looks[lookName]
+	if not look then
+		return
+	end
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d.Name ~= "Root" and d:GetAttribute("FillAt") == nil and d:GetAttribute("Group") ~= "Sack" then
+			if d.Material == Enum.Material.Slate then
+				d.Color = if d.Color == C.StoneDark then look.StoneDark elseif d.Color == C.StoneLight then look.StoneLight else look.Stone
+				d.Material = look.StoneMaterial
+			elseif d.Material == Enum.Material.Grass then
+				d.Color = if d.Color == C.MossLight then look.MossLight else look.Moss
+				d.Material = look.MossMaterial
+			elseif d.Material == Enum.Material.Neon then
+				d.Color = look.Glow
+			end
+		end
+	end
+	if look.Extra == "Shards" then
+		-- crystal shards growing out of its shoulders and back
+		for i, at in {
+			CFrame.new(-2.7, 7.0, 0.1) * CFrame.Angles(0, 0, math.rad(18)),
+			CFrame.new(2.7, 7.1, -0.1) * CFrame.Angles(0, 0, math.rad(-22)),
+			CFrame.new(-0.9, 6.9, 1.2) * CFrame.Angles(math.rad(-25), 0, math.rad(10)),
+			CFrame.new(0.6, 7.6, 0.2) * CFrame.Angles(math.rad(8), 0, math.rad(-12)),
+		} do
+			local size = if i == 4 then Vector3.new(0.5, 1.4, 0.5) else Vector3.new(0.6, 1.6, 0.6)
+			local shard = part(model, "Shard", size, at, look.MossLight, Enum.Material.Glass, if i == 1 then "ArmL" elseif i == 2 then "ArmR" elseif i == 4 then "Head" else "Body")
+			shard.CastShadow = false
+		end
+	elseif look.Extra == "Crown" then
+		-- a gold crown on its head
+		part(model, "Crown", Vector3.new(1.6, 0.35, 1.5), CFrame.new(0, 7.55, -0.1), look.Moss, Enum.Material.Metal, "Head")
+		for _, x in { -0.6, 0, 0.6 } do
+			part(model, "CrownPoint", Vector3.new(0.3, 0.45, 0.3), CFrame.new(x, 7.9, -0.75), look.MossLight, Enum.Material.Metal, "Head")
+		end
+		local gem = part(model, "CrownGem", Vector3.new(0.28, 0.28, 0.1), CFrame.new(0, 7.58, -0.86), look.Glow, Enum.Material.Neon, "Head")
+		gem.CastShadow = false
+	end
+	model:SetAttribute("Look", lookName)
+end
+
 -- Shows the sack's ore for `fill` (0 empty .. 1 full): pieces with FillAt <= fill.
 function WorkerBuilder.setFill(model: Model, fill: number)
 	local f = if type(fill) == "number" and fill == fill then math.clamp(fill, 0, 1) else 0
@@ -255,11 +349,99 @@ local function attach(base: BasePart, name: string, cf: CFrame): Attachment
 end
 
 --[[
+	The Auto Miner (the owner's picture): a mossy stone-block arch over a
+	rock with glowing cracks, a stone housing with a green core window on
+	its beam and a metal drill hanging into the rock. 2 x 2 cells, front
+	(-Z) toward its Ore Cleaner: a short metal chute from the rock out of
+	its front (the Output attachment, Grid.outputLocal). The drill's parts
+	carry Spin = true (the client turns them while it works), the rock's
+	cracks are "OreCrack".
+]]
+WorkerBuilder.MinerMaxParts = 40
+function WorkerBuilder.miner(output: Vector3?): Model
+	local model = Instance.new("Model")
+	model.Name = "AutoMiner"
+	local half = GameConfig.CellSize -- 2 cells: half the footprint
+	local base = part(model, "Base", Vector3.new(2 * half - 0.3, 0.2, 2 * half - 0.3), CFrame.new(0, 0.1, 0), C.StoneDark, Enum.Material.Slate)
+	base.Transparency = 1
+	base.CanQuery = true
+	model.PrimaryPart = base
+	local hit = part(model, "HitBox", Vector3.new(2 * half - 0.4, 7, 2 * half - 0.4), CFrame.new(0, 3.6, 0), C.Stone, Enum.Material.SmoothPlastic)
+	hit.Transparency = 1
+	hit.CanQuery = true
+	hit.CastShadow = false
+	-- a low stone floor
+	local floor = stone(model, "Floor", Vector3.new(2 * half - 0.6, 0.5, 2 * half - 0.6), CFrame.new(0, 0.25, 0), C.StoneDark, "Pad")
+	floor.CanCollide = true
+	-- the arch's legs: stacked blocks, moss on them
+	for _, side in { -1, 1 } do
+		local x = side * (half - 1.15)
+		stone(model, "LegLow", Vector3.new(1.9, 2.0, 2.4), CFrame.new(x, 1.5, 0.3), C.Stone, "Pad")
+		stone(model, "LegMid", Vector3.new(1.7, 1.8, 2.2), CFrame.new(x - side * 0.05, 3.4, 0.3) * CFrame.Angles(0, math.rad(side * 6), 0), C.StoneLight, "Pad")
+		stone(model, "LegTop", Vector3.new(1.8, 1.6, 2.3), CFrame.new(x, 5.1, 0.3), C.StoneDark, "Pad")
+		moss(model, "LegMoss", Vector3.new(1.2, 0.25, 1.4), CFrame.new(x + side * 0.1, 4.37, 0.4), "Pad", true)
+		moss(model, "LegMoss", Vector3.new(1.0, 0.6, 0.18), CFrame.new(x, 1.9, -0.96), "Pad")
+	end
+	-- the beam and the housing with its green core window
+	stone(model, "Beam", Vector3.new(2 * half - 0.4, 1.4, 2.6), CFrame.new(0, 6.5, 0.3), C.Stone, "Pad")
+	moss(model, "BeamMoss", Vector3.new(2.4, 0.25, 1.6), CFrame.new(-1.6, 7.33, 0.4), "Pad")
+	moss(model, "BeamMoss", Vector3.new(1.4, 0.25, 1.2), CFrame.new(2.0, 7.33, 0.2), "Pad", true)
+	-- the drill's housing hangs under the beam: a metal drum with a green core window
+	local housing = part(model, "Housing", Vector3.new(1.6, 2.3, 2.3), CFrame.new(0, 5.2, 0.3) * CFrame.Angles(0, 0, math.rad(90)), rgb(96, 100, 110), Enum.Material.Metal)
+	housing.Shape = Enum.PartType.Cylinder
+	part(model, "CoreFrame", Vector3.new(1.2, 1.3, 0.1), CFrame.new(0, 5.2, -0.86), rgb(70, 74, 84), Enum.Material.Metal)
+	glow(model, "Core", Vector3.new(0.75, 0.95, 0.12), CFrame.new(0, 5.2, -0.93), "Pad")
+	-- the drill: a collar and three shrinking steps to a point in the rock (they spin)
+	local drillTop = 4.4
+	local steps = { { 1.5, 0.6 }, { 1.2, 0.7 }, { 0.9, 0.7 }, { 0.55, 0.6 } }
+	local y = drillTop
+	for i, step in steps do
+		local d, h = step[1], step[2]
+		local p = part(model, "Drill", Vector3.new(h, d, d), CFrame.new(0, y - h / 2, 0.3) * CFrame.Angles(0, 0, math.rad(90)), if i == 1 then rgb(84, 88, 98) else rgb(176, 180, 190), Enum.Material.Metal)
+		p.Shape = Enum.PartType.Cylinder
+		p:SetAttribute("Spin", true)
+		y -= h
+	end
+	-- the flutes on the drill (two thin bars so its turn shows)
+	for _, a in { 0, 90 } do
+		local flute = part(model, "Drill", Vector3.new(0.14, 1.6, 1.0), CFrame.new(0, drillTop - 1.4, 0.3) * CFrame.Angles(0, math.rad(a), math.rad(18)), rgb(130, 134, 146), Enum.Material.Metal)
+		flute:SetAttribute("Spin", true)
+	end
+	-- the rock under the drill, its cracks glowing
+	local rockY = 1.6
+	stone(model, "Rock", Vector3.new(3.0, 2.2, 2.8), CFrame.new(0, rockY, 0.4) * CFrame.Angles(0, math.rad(18), 0), rgb(118, 120, 128), "Pad")
+	stone(model, "RockChunk", Vector3.new(1.8, 1.4, 1.6), CFrame.new(0.9, 1.0, 1.2) * CFrame.Angles(math.rad(10), math.rad(-30), 0), rgb(96, 98, 106), "Pad")
+	for i, crack in { { 0.3, 20 }, { -0.6, -30 }, { 0.9, 60 } } do
+		local c = part(model, "OreCrack", Vector3.new(0.14, 1.4, 0.08), CFrame.new(crack[1], rockY + 0.1, -0.97 + i * 0.01) * CFrame.Angles(0, 0, math.rad(crack[2])), rgb(255, 200, 70), Enum.Material.Neon)
+		c.CastShadow = false
+	end
+	-- the chute out of its front (toward its Ore Cleaner), level with the Output
+	local out = output or Vector3.new(0, 1.8, -(half + 0.5))
+	local from = Vector3.new(out.X, 1.6, -0.8)
+	local to = Vector3.new(out.X, out.Y - 0.3, -(half - 0.25))
+	local mid = (from + to) / 2
+	local length = (to - from).Magnitude
+	local chute = part(model, "Chute", Vector3.new(1.2, 0.18, length), CFrame.lookAt(mid, to), rgb(84, 88, 98), Enum.Material.Metal)
+	chute.CastShadow = false
+	for _, side in { -1, 1 } do
+		local lip = part(model, "ChuteLip", Vector3.new(0.12, 0.35, length), CFrame.lookAt(mid, to) * CFrame.new(side * 0.6, 0.18, 0), rgb(120, 240, 90), Enum.Material.Neon)
+		lip.CastShadow = false
+	end
+	attach(base, "Prompt", CFrame.new(half - 1.15, 3.0, -1.3))
+	attach(base, "Output", CFrame.new(out))
+	attach(base, "ChuteTop", CFrame.new(from + Vector3.new(0, 0.4, 0)))
+	model:SetAttribute("MachineId", "AutoMiner")
+	model:AddTag(WorkerBuilder.SkipTag)
+	return model
+end
+
+--[[
 	The Golem Pad: 2 x 2 cells, front (-Z) toward the road like every machine.
 	A mossy stone slab with a low rim, a glowing rune ring the golem stands
 	on and a stone console at the front right corner (the "Golem" prompt).
 ]]
-function WorkerBuilder.pad(): Model
+function WorkerBuilder.pad(lookName: string?): Model
+	local look = if lookName then WorkerBuilder.Looks[lookName] else nil
 	local model = Instance.new("Model")
 	model.Name = "GolemPad"
 	local cell = GameConfig.CellSize
@@ -290,7 +472,8 @@ function WorkerBuilder.pad(): Model
 	moss(model, "PadMoss", Vector3.new(0.8, 0.14, 1.4), CFrame.new(-half + 0.65, slabTop + rim + 0.05, -half + 1.6), "Pad", true)
 	moss(model, "PadMoss", Vector3.new(1.2, 0.14, 0.8), CFrame.new(half - 1.6, slabTop + rim + 0.05, half - 0.65), "Pad", true)
 	-- the rune ring under the golem (a neon disc with a stone disc on it)
-	local ring = part(model, "Rune", Vector3.new(0.06, 5.0, 5.0), CFrame.new(0, slabTop + 0.03, 0.2) * CFrame.Angles(0, 0, math.rad(90)), C.Rune, Enum.Material.Neon)
+	-- (its kind's glow: green for the Stone golem, orange lava, cyan crystal, royal violet)
+	local ring = part(model, "Rune", Vector3.new(0.06, 5.0, 5.0), CFrame.new(0, slabTop + 0.03, 0.2) * CFrame.Angles(0, 0, math.rad(90)), if look then look.Glow else C.Rune, Enum.Material.Neon)
 	ring.Shape = Enum.PartType.Cylinder
 	ring.CastShadow = false
 	local inner = part(model, "RuneInner", Vector3.new(0.08, 4.4, 4.4), CFrame.new(0, slabTop + 0.04, 0.2) * CFrame.Angles(0, 0, math.rad(90)), C.Stone, Enum.Material.Slate)

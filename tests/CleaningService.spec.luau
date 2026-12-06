@@ -202,7 +202,6 @@ return function(T, Loader)
 			local PlotBuilder = Loader.requirePath("ServerScriptService.Server.World.PlotBuilder")
 			local cornerSum = spot.Center.X + spot.Area.Size.X / 2 + spot.Center.Z + spot.Area.Size.Z / 2
 			T.le(cornerSum, PlotBuilder.WallLine + PlotBuilder.BackWallZ - PlotBuilder.YardChamfer - 1, "a stud inside the fence's corner wall")
-			T.falsy(MachineData.StarterKit[1].Id == "CleaningStation", "new players get no station on the grid")
 			for _, entry in MachineData.StarterKit do
 				T.falsy(entry.Id == "CleaningStation", "no station in the starter kit")
 			end

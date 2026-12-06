@@ -50,17 +50,33 @@ return function(T, Loader)
 		return table.concat(out, ",")
 	end
 
-	T.test("Workers: the owner's prices (first golem 250K, then up), 4 slots + 2 with the pass, the sack levels", function()
-		T.eq(WorkerConfig.Prices[1], 250e3, "the first golem")
-		for i = 2, #WorkerConfig.Prices do
-			T.truthy(WorkerConfig.Prices[i] > WorkerConfig.Prices[i - 1], `golem {i} costs more`)
+	T.test("Workers: the four kinds at the owner's prices, 4 slots + 2 with the pass, the sack levels", function()
+		-- (owner 2026-12-06: Stone 250K, Lava 5M, Crystal 100M, Royal 2.5B, money only; each
+		-- better one drills and walks faster and finds rarer ore)
+		local names, prices = {}, {}
+		for i, kind in WorkerConfig.Kinds do
+			table.insert(names, kind.Id)
+			table.insert(prices, tostring(kind.Price))
+			T.eq(WorkerConfig.KindByMachine[kind.Machine], kind, kind.Id .. " by its pad")
+			if i > 1 then
+				local before = WorkerConfig.Kinds[i - 1]
+				T.truthy(kind.Price > before.Price, kind.Id .. " costs more")
+				T.truthy(kind.DrillSeconds < before.DrillSeconds, kind.Id .. " drills faster")
+				T.truthy(kind.Walk > before.Walk, kind.Id .. " walks faster")
+				T.truthy(kind.Luck > before.Luck, kind.Id .. " finds rarer ore")
+			end
 		end
-		T.eq(WorkerConfig.MaxWorkers, WorkerConfig.BaseSlots + WorkerConfig.PassSlots, "a price for every slot")
+		T.eq(table.concat(names, "/"), "Stone/Lava/Crystal/Royal")
+		T.eq(table.concat(prices, "/"), "250000/5000000/100000000/2500000000")
+		T.eq(WorkerConfig.Kinds[1].Machine, PAD, "the Stone golem keeps the old pad id")
+		T.eq(WorkerConfig.kind("Nope").Id, "Stone", "an unknown kind is a Stone golem")
+		T.eq(WorkerConfig.sellPrice("Royal"), 1.25e9, "sold for half (owner)")
+		T.eq(WorkerConfig.walkSeconds("Quarry", "Royal"), 15, "the Royal golem walks twice as fast")
+		T.eq(WorkerConfig.walkSeconds("Quarry", "Stone"), 30)
+		T.eq(WorkerConfig.drillSeconds("Lava"), 4)
+		T.eq(WorkerConfig.MaxWorkers, WorkerConfig.BaseSlots + WorkerConfig.PassSlots)
 		T.eq(WorkerConfig.slots(false), 4)
 		T.eq(WorkerConfig.slots(true), 6)
-		T.eq(WorkerConfig.priceOf(0), 250e3)
-		T.eq(WorkerConfig.priceOf(1), WorkerConfig.Prices[2])
-		T.eq(WorkerConfig.priceOf(6), nil, "no 7th golem")
 		local caps = {}
 		for _, sack in WorkerConfig.Sacks do
 			table.insert(caps, sack.Capacity)
@@ -88,24 +104,61 @@ return function(T, Loader)
 		T.eq(machines, 0, "pads take no machine slots")
 	end)
 
-	T.test("Workers: the shop's price climbs with every golem owned, placed pads too; one per buy", function()
-		local entry = EconomyConfig.TechShop.ById[PAD]
+	T.test("Workers: each kind's own price in the shop, one per buy, a card per kind", function()
 		local data = fresh()
-		T.eq(EconomyConfig.techPrice(entry, data, 1), 250e3)
-		data.MachineInventory[PAD] = 1
-		T.eq(EconomyConfig.techPrice(entry, data, 1), 4e6, "one in the build menu")
-		table.insert(data.PlacedMachines, pad(0, 0, 1))
-		T.eq(EconomyConfig.techPrice(entry, data, 1), 60e6, "and one placed")
+		for _, kind in WorkerConfig.Kinds do
+			local entry = EconomyConfig.TechShop.ById[kind.Machine]
+			T.truthy(entry, kind.Id .. " sold in the Tech shop")
+			T.eq(EconomyConfig.techPrice(entry, data, 1), kind.Price, kind.Id .. " price")
+			local info = MachineData.ById[kind.Machine]
+			T.eq(info.Price, kind.Price, kind.Id .. ": its price not doubled")
+			T.eq(info.Behaviour, WorkerConfig.Behaviour)
+			T.eq(info.SlotFree, true)
+		end
+		local entry = EconomyConfig.TechShop.ById[PAD]
+		data.MachineInventory[PAD] = 3
+		T.eq(EconomyConfig.techPrice(entry, data, 1), 250e3, "the price doesn't climb any more")
 		local _, reason = EconomyConfig.techPrice(entry, data, 2)
 		T.eq(reason, "BadCount", "one golem per buy")
-		data.MachineInventory[PAD] = 5
+		data.MachineInventory[PAD] = WorkerConfig.MaxRecordId
 		local price, top = EconomyConfig.techPrice(entry, data, 1)
 		T.eq(price, nil)
-		T.eq(top, "MaxGolems", "six is every golem there is")
-		-- a client's State snapshot: Placed, not PlacedMachines (the shop card's price)
-		local state = { MachineInventory = { [PAD] = 1 }, Placed = { { Id = PAD, X = 0, Z = 0, R = 0 } } }
-		T.eq(EconomyConfig.techPrice(entry, state, 1), 60e6, "the client counts the same")
+		T.eq(top, "MaxGolems", "past every golem a save can hold")
 		T.eq(EconomyConfig.TechShop.Reasons.NoGolemSlots, WorkerConfig.Reasons.NoGolemSlots)
+	end)
+
+	T.test("Workers: records follow the pads kind by kind; a pad only ever holds its own kind", function()
+		local data = fresh()
+		data.MachineInventory.GolemPadLava = 1
+		data.MachineInventory[PAD] = 1
+		WorkerLogic.reconcile(data)
+		local kinds = {}
+		for _, record in data.Workers.List do
+			kinds[record.Kind] = (kinds[record.Kind] or 0) + 1
+		end
+		T.eq(kinds.Stone, 1)
+		T.eq(kinds.Lava, 1)
+		-- a Lava pad placed: the Lava golem stands on it, not the Stone one
+		local lava = { Id = "GolemPadLava", X = 0, Z = 0, R = 0 }
+		table.insert(data.PlacedMachines, lava)
+		data.MachineInventory.GolemPadLava = nil
+		local id = WorkerLogic.linkPad(data, lava)
+		T.eq(WorkerLogic.find(data, id).Kind, "Lava")
+		-- a save from before the kinds: its golems are Stone golems
+		local old = fresh()
+		old.MachineInventory[PAD] = 1
+		old.Workers.List = { { Id = 1, Sack = 2 } }
+		WorkerLogic.reconcile(old)
+		T.eq(old.Workers.List[1].Kind, "Stone")
+		T.eq(old.Workers.List[1].Sack, 2, "its sack kept")
+		-- a record whose pad kind is gone gets its own pad back (never a golem lost)
+		local lost = fresh()
+		lost.Workers.List = { WorkerLogic.newRecord(1, "Crystal") }
+		WorkerLogic.reconcile(lost)
+		T.eq(lost.MachineInventory.GolemPadCrystal, 1)
+		T.eq(WorkerLogic.ownedOf(lost, "Crystal"), 1)
+		T.eq(WorkerLogic.removeRecord(lost, 1).Kind, "Crystal")
+		T.eq(#lost.Workers.List, 0)
 	end)
 
 	T.test("Workers: reconcile makes one record per pad, never loses a golem, links every placed pad", function()
@@ -230,7 +283,7 @@ return function(T, Loader)
 		T.eq(reason, "BadInput")
 	end)
 
-	T.test("Workers: the shop card: slots, BUY refused past the slots, MAX with every golem", function()
+	T.test("Workers: the shop card: slots, BUY refused past the slots, MAX past every golem a save holds", function()
 		local TechShopView = Loader.requirePath("StarterPlayer.StarterPlayerScripts.Client.UI.TechShopView")
 		local function card(state: any): any
 			for _, c in TechShopView.cards(state, 1e15) do
@@ -255,9 +308,11 @@ return function(T, Loader)
 		local full = card(stateWith(4, 4))
 		T.falsy(full.Buys[1].CanBuy, "no BUY past the slots")
 		T.eq(full.Buys[1].Reason, "NoGolemSlots")
-		T.eq(full.Buys[1].Price, 12e9, "the next (5th) golem's price still shows")
-		local top = card(stateWith(6, 6))
-		T.eq(top.Done, true)
+		T.eq(full.Buys[1].Price, 250e3, "the Stone golem's price still shows")
+		local six = card(stateWith(6, 6))
+		T.eq(six.Buys[1].Reason, "NoGolemSlots", "every slot used, the pass too")
+		local top = card(stateWith(WorkerConfig.MaxRecordId, WorkerConfig.MaxRecordId))
+		T.eq(top.Done, true, "past every golem a save can hold: MAX")
 		T.eq(top.PriceText, "MAX")
 		T.eq(top.Buys[1].Text, "MAX")
 	end)
@@ -413,30 +468,48 @@ return function(T, Loader)
 		end
 	end
 
-	T.test("Workers: buying golems in the shop: the record comes with the pad, no more than the golem slots", function()
+	T.test("Workers: buying golems in the shop: the record of its kind comes with the pad, no more than the golem slots", function()
 		local data = fresh()
-		local entry = EconomyConfig.TechShop.ById[PAD]
+		local stone = EconomyConfig.TechShop.ById[PAD]
+		local royal = EconomyConfig.TechShop.ById.GolemPadRoyal
 		withFakes(data, function(player)
 			local coins = data.Coins
-			for i = 1, 4 do
-				local ok, reason = ShopService.buy(player, entry, 1, nil)
+			for i = 1, 3 do
+				local ok, reason = ShopService.buy(player, stone, 1, nil)
 				T.truthy(ok, `golem {i}: {reason}`)
 			end
+			T.truthy(ShopService.buy(player, royal, 1, nil), "a Royal golem")
 			T.eq(ids(data), "1,2,3,4", "a record per golem bought")
-			T.eq(data.MachineInventory[PAD], 4)
-			T.eq(coins - data.Coins, 250e3 + 4e6 + 60e6 + 900e6, "each one dearer")
-			local ok, reason = ShopService.buy(player, entry, 1, nil)
+			T.eq(data.MachineInventory[PAD], 3)
+			T.eq(data.MachineInventory.GolemPadRoyal, 1)
+			T.eq(WorkerLogic.find(data, 4).Kind, "Royal")
+			T.eq(coins - data.Coins, 3 * 250e3 + 2.5e9, "each kind its own price")
+			local ok, reason = ShopService.buy(player, stone, 1, nil)
 			T.eq(ok, false)
 			T.eq(reason, "NoGolemSlots", "the fifth needs the pass")
-			T.eq(data.MachineInventory[PAD], 4, "nothing bought")
+			T.eq(data.MachineInventory[PAD], 3, "nothing bought")
 			player.attrs["Perk_" .. WorkerConfig.PassPerk] = true
-			T.truthy(ShopService.buy(player, entry, 1, nil), "the pass's fifth")
-			T.truthy(ShopService.buy(player, entry, 1, nil), "and sixth")
-			local _, top = ShopService.buy(player, entry, 1, nil)
-			T.eq(top, "MaxGolems", "no seventh")
+			T.truthy(ShopService.buy(player, stone, 1, nil), "the pass's fifth")
+			T.truthy(ShopService.buy(player, EconomyConfig.TechShop.ById.GolemPadLava, 1, nil), "and sixth")
+			local _, full = ShopService.buy(player, stone, 1, nil)
+			T.eq(full, "NoGolemSlots", "no seventh")
 			T.eq(#data.Workers.List, 6)
-			local _, many = ShopService.buy(player, entry, 3, nil)
+			local _, many = ShopService.buy(player, stone, 3, nil)
 			T.eq(many, "BadCount")
+		end)
+	end)
+
+	T.test("Workers: a pad given without its golem's record (a dev kit) gets one when it spawns", function()
+		local Instance = (require("@lune/roblox") :: any).Instance
+		local data = fresh()
+		data.MachineInventory[PAD] = 1 -- no reconcile: no record yet
+		local entry = Placement.commitPlace(data, PAD, 0, 0, 0, Placement.limits(0, false, 4))
+		withFakes(data, function(player)
+			local machine: any = { Model = Instance.new("Model"), Id = PAD, Owner = player, Entry = entry, Removed = false, PlotId = 1 }
+			WorkerService._test.spawned(machine)
+			T.eq(#data.Workers.List, 1, "the record made")
+			T.eq(entry.C, 1, "and linked")
+			T.eq(machine.Model:GetAttribute("WorkerId"), 1)
 		end)
 	end)
 

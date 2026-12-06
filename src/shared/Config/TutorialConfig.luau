@@ -122,7 +122,8 @@ end
 
 -- What the starter kit places (MachineData.StarterKit: the Furnace and the Crusher) and the
 -- Cleaning Station it placed on the grid before 2026-10-24 (the yard has its own now).
-TutorialConfig.StarterIds = { ClayFurnace = 1, Crusher = 1, CleaningStation = 1 } :: { [string]: number }
+-- (the Furnace and the Crusher left the kit 2026-12-06: an old save's Cleaning Station still counts)
+TutorialConfig.StarterIds = { CleaningStation = 1 } :: { [string]: number }
 
 -- Machines beyond the starter kit (placed or still in the inventory): one placed
 -- machine of each StarterIds id is the kit's (counted by id, not by number, so an

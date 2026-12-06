@@ -4,8 +4,9 @@
 
 	A record's State + Since (+ Until while walking) say everything:
 	  Idle / Waiting  home on its pad (Waiting: with ore to collect)
-	  ToMine          walking, Since .. Until (WorkerConfig.walkSeconds)
-	  Mining          from Since one ore every DrillSeconds until the sack
+	  ToMine          walking, Since .. Until (WorkerConfig.walkSeconds: the
+	                  mine's walk / the golem kind's Walk)
+	  Mining          from Since one ore every drillSeconds(Kind) until the sack
 	                  is full; ore number k of the trip is rolled from the
 	                  trip's Seed and k (and the Luck kept when it left),
 	                  so the same moment always gives the same ores
@@ -73,9 +74,11 @@ end
 function WorkerTrip.send(record: Record, now: number, seed: number, luck: number)
 	record.State = S.ToMine
 	record.Since = now
-	record.Until = now + WorkerConfig.walkSeconds(record.Floor)
+	record.Until = now + WorkerConfig.walkSeconds(record.Floor, record.Kind)
 	record.Seed = math.floor(math.abs(seed)) % TWO32
-	record.Luck = if luck == luck and luck > 0 then luck else 1
+	-- the owner's luck, times its kind's (a better golem finds rarer ore: owner 2026-12-06)
+	local own = if luck == luck and luck > 0 then luck else 1
+	record.Luck = own * (1 + WorkerConfig.kind(record.Kind).Luck)
 	record.Mined = 0
 end
 
@@ -93,7 +96,7 @@ function WorkerTrip.recall(record: Record, now: number)
 	elseif record.State == S.Mining then
 		record.State = S.Returning
 		record.Since = now
-		record.Until = now + WorkerConfig.walkSeconds(record.Floor)
+		record.Until = now + WorkerConfig.walkSeconds(record.Floor, record.Kind)
 	end
 end
 
@@ -112,7 +115,7 @@ end
 ]]
 function WorkerTrip.advance(record: Record, now: number, reachable: boolean): number
 	local added = 0
-	local drill = WorkerConfig.DrillSeconds
+	local drill = WorkerConfig.drillSeconds(record.Kind)
 	for _ = 1, MAX_STEPS do
 		local state = record.State
 		if state == S.ToMine then
@@ -143,7 +146,7 @@ function WorkerTrip.advance(record: Record, now: number, reachable: boolean): nu
 					local done = record.Since + record.Mined * drill
 					record.State = S.Returning
 					record.Since = done
-					record.Until = done + WorkerConfig.walkSeconds(record.Floor)
+					record.Until = done + WorkerConfig.walkSeconds(record.Floor, record.Kind)
 					continue
 				end
 			end
@@ -173,7 +176,7 @@ function WorkerTrip.nextEvent(record: Record): number?
 	if state == S.ToMine or state == S.Returning then
 		return record.Until
 	elseif state == S.Mining then
-		return record.Since + (record.Mined + 1) * WorkerConfig.DrillSeconds
+		return record.Since + (record.Mined + 1) * WorkerConfig.drillSeconds(record.Kind)
 	end
 	return nil
 end

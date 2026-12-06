@@ -321,15 +321,12 @@ return function(T, Loader)
 		-- its range + Decor.Hysteresis away; MARGIN: a player a few steps closer)
 		local ROOT, MARGIN = Vector3.new(0, 3, 0), 3
 		local Backpacks = Loader.requirePath("ServerScriptService.Server.World.Lobby.Districts.Backpacks")
-		local Droppers = Loader.requirePath("ServerScriptService.Server.World.Lobby.Districts.Droppers")
-		local DropperShopBuilder = Loader.requirePath("ReplicatedStorage.Shared.Builders.DropperShopBuilder")
 		local Decor = Loader.requirePath("ReplicatedStorage.Shared.Builders.BackpackShopDecor")
 		local WorldLayout = Loader.requirePath("ReplicatedStorage.Shared.Config.WorldLayout")
 		local parent = roblox.Instance.new("Model")
 		Backpacks.build(parent, Rng.new(7))
-		local house = Droppers.build(parent, Rng.new(7))
-		local door = (house:GetAttribute(DropperShopBuilder.FrameAttribute) * CFrame.new(0, 0, DropperShopBuilder.Room.Front)).Position
-		local spots = { Spawn = WorldLayout.SpawnPoint, Plaza = WorldLayout.Plaza.Center, DroppersDoor = door }
+		-- (the DROPPERS door was a spot until its house went, 2026-12-06)
+		local spots = { Spawn = WorldLayout.SpawnPoint, Plaza = WorldLayout.Plaza.Center }
 		local stall = parent:FindFirstChild("BackpackStall")
 		local markers = table.clone(stall:GetChildren())
 		for _, d in parent:FindFirstChild("BackpackGolem"):GetChildren() do
@@ -362,12 +359,12 @@ return function(T, Loader)
 		PhoneBudget.spec counts), plus what a phone builds there: the shop's
 		display packs within their DisplayRange (the DisplayLite ones lite:
 		phones show those without their small details, inside the shop too),
-		its decor, the DROPPERS showroom within DropperShopBuilder.ShowDistance
+		its decor
 		and every shopkeeper golem within ShopkeeperConfig.HideDistance (one
 		built on the way stays until then), stay under StreamParts.
 	]]
 	T.test(
-		"BACKPACKS shop: what a phone holds at its gateway and its counter (streamed + its packs and decor + the DROPPERS showroom + the shopkeepers) stays under StreamParts",
+		"BACKPACKS shop: what a phone holds at its gateway and its counter (streamed + its packs and decor + the shopkeepers) stays under StreamParts",
 		function()
 			local fs = require("@lune/fs")
 			local serde = require("@lune/serde")
@@ -375,7 +372,6 @@ return function(T, Loader)
 			local WorldLayout = Loader.requirePath("ReplicatedStorage.Shared.Config.WorldLayout")
 			local WorldBuilder = Loader.requirePath("ServerScriptService.Server.World.WorldBuilder")
 			local MuseumBuilder = Loader.requirePath("ServerScriptService.Server.World.MuseumBuilder")
-			local DropperShopBuilder = Loader.requirePath("ReplicatedStorage.Shared.Builders.DropperShopBuilder")
 			local Decor = Loader.requirePath("ReplicatedStorage.Shared.Builders.BackpackShopDecor")
 			local ShopkeeperConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.ShopkeeperConfig")
 			local GolemKeeper = Loader.requirePath("ReplicatedStorage.Shared.Builders.GolemKeeper")
@@ -403,9 +399,7 @@ return function(T, Loader)
 			for _, d in map:FindFirstChild("BackpackGolem", true):GetChildren() do
 				table.insert(markers, d)
 			end
-			local house = map:FindFirstChild("DroppersHouse", true)
-			local houseFrame = house:GetAttribute(DropperShopBuilder.FrameAttribute)
-			local showroomParts = #partsOf(DropperShopBuilder.build(houseFrame))
+			-- (the DROPPERS showroom counted here until its house went, 2026-12-06)
 			local decorParts = #partsOf(Decor.build(frame))
 			-- the shopkeeper spots (tagged Attachments on the counters) and their golems' parts
 			local keepers: { { At: Vector3, Parts: number } } = {}
@@ -440,18 +434,17 @@ return function(T, Loader)
 					end
 				end
 				local decor = if (frame.Position - spot).Magnitude <= Decor.ShowRange then decorParts else 0
-				local showroom = if (houseFrame.Position - spot).Magnitude <= DropperShopBuilder.ShowDistance then showroomParts else 0
 				local golems = 0
 				for _, k in keepers do
 					if (k.At - spot).Magnitude <= ShopkeeperConfig.HideDistance then
 						golems += k.Parts
 					end
 				end
-				local total = near + always + museums + packs + decor + showroom + golems
+				local total = near + always + museums + packs + decor + golems
 				T.le(
 					total,
 					LobbyLayout.Budget.StreamParts,
-					`{name}: {near} within {radius} + {always} always-streamed + {museums} museum + {packs} packs + {decor} decor + {showroom} DROPPERS showroom + {golems} shopkeepers = {total}`
+					`{name}: {near} within {radius} + {always} always-streamed + {museums} museum + {packs} packs + {decor} decor + {golems} shopkeepers = {total}`
 				)
 			end
 		end

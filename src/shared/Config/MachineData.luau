@@ -92,6 +92,12 @@ export type Machine = {
 	Tiers: { Tier }?, -- the Tier upgrade's steps (level 1 = Tiers[1]), the Furnace only
 	Tier: number?, -- set on MachineData.info's tier copies: the tier they are (1..#Tiers)
 	Look: string?, -- set on tier copies: the KitMachines model they look like
+	-- explicit job seconds per Speed level (index = level + 1; the owner's tables for the
+	-- Auto Miner and the Ore Cleaner, 2026-11-29): processTime reads these, no Bellows
+	SpeedTimes: { number }?,
+	-- the Ore Cleaner: a finished item with nothing (no belt, no machine) in front goes
+	-- straight into the owner's Ore Pen (MachineService.setPenSink), else it waits
+	PenSink: boolean?,
 }
 
 local MachineData = {}
@@ -158,6 +164,9 @@ MachineData.List = {
 	{
 		-- the one furnace for everything (its Id stays "ClayFurnace": every save has one)
 		Id = "ClayFurnace",
+		-- the Auto Miner + Ore Cleaner replaced it (owner 2026-11-29): no longer sold; the game
+		-- isn't out, so nobody has one (its code stays for old Studio saves and the tests)
+		NotSold = true,
 		Name = "Furnace",
 		Description = "Smelts crushed ore into ingots. Upgrade it: Brick, Blast, then Plasma (two at once).",
 		Size = { 2, 2 },
@@ -182,6 +191,9 @@ MachineData.List = {
 	},
 	{
 		Id = "Crusher",
+		-- the Auto Miner + Ore Cleaner replaced it (owner 2026-11-29): no longer sold; the game
+		-- isn't out, so nobody has one (its code stays for old Studio saves and the tests)
+		NotSold = true,
 		Name = "Crusher",
 		Description = "Crushes 1 clean ore into 2 piles: twice the ingots.",
 		Size = { 2, 2 },
@@ -212,22 +224,28 @@ MachineData.List = {
 	},
 	{
 		Id = "AutoCleaner",
-		Name = "Cleaning Plant",
-		Description = "Cleans dirty ore by itself, no scrubbing needed. Upgrade it to clean faster and better, up to Flawless.",
+		-- the Ore Cleaner (owner 2026-11-29: the Automated Miner's cleaner; the Cleaning
+		-- Plant before, its Id stays): 3 s a dirty ore, upgraded down to 1 s (SpeedTimes),
+		-- its Quality as before; with nothing in front it puts the clean ore straight into
+		-- the Ore Pen (PenSink). Owner 2026-11-30: 100K (PriceKept).
+		Name = "Ore Cleaner",
+		Description = "Cleans dirty ore by itself, from an Auto Miner or a belt. Nothing in front: the clean ore goes into your Ore Pen. Upgrades: faster, better.",
 		Size = { 2, 2 },
-		Price = 25000, -- balance pass 1 (docs/BALANCE_SIM.md): 5K automated the cleaning minigame within minutes
+		Price = 100e3,
 		Category = "Processing",
 		Order = 6,
 		Accepts = { Raw = true },
-		Time = 8,
+		Time = 3,
+		SpeedTimes = { 3, 2.5, 2, 1.5, 1 },
+		PenSink = true,
 		Output = "Clean",
 		OutputCount = 1,
 		LoadText = "Auto-Clean",
-		WrongHint = "The Cleaning Plant only takes DIRTY ore.",
+		WrongHint = "The Ore Cleaner only takes DIRTY ore.",
 		ConveyorFaces = "NoFront",
 		GradeChances = QUALITY_LEVELS[1],
 		QualityLevels = QUALITY_LEVELS,
-		Upgrades = { Speed = scaled(SPEED_CURVE, 1), Quality = scaled(QUALITY_CURVE, 1) },
+		Upgrades = { Speed = { 100e3, 2e6, 40e6, 600e6 }, Quality = scaled(QUALITY_CURVE, 2) },
 	},
 	{
 		Id = "IronBox",
@@ -431,6 +449,9 @@ MachineData.List = {
 	},
 	{
 		Id = "CrystalExtractor",
+		-- the Auto Miner + Ore Cleaner replaced it (owner 2026-11-29): no longer sold; the game
+		-- isn't out, so nobody has one (its code stays for old Studio saves and the tests)
+		NotSold = true,
 		Name = "Crystal Extractor",
 		Description = "Shakes each crushed pile once: sometimes a crystal shard pops out (shards buy enchants).",
 		Size = { 2, 2 },
@@ -450,6 +471,9 @@ MachineData.List = {
 	},
 	{
 		Id = "AlloyFurnace",
+		-- the Auto Miner + Ore Cleaner replaced it (owner 2026-11-29): no longer sold; the game
+		-- isn't out, so nobody has one (its code stays for old Studio saves and the tests)
+		NotSold = true,
 		Name = "Alloy Furnace",
 		Description = "Melts two ingots of different ores into one alloy, worth more than both.",
 		Size = { 3, 2 },
@@ -597,23 +621,46 @@ MachineData.List = {
 		SlotFree = true,
 		Slope = "Down",
 	},
-	-- Golem Workers (owner 2026-11-29, WorkerConfig, docs/plans/GOLEM_WORKERS_PLAN.md):
-	-- buying one is buying a golem (its price climbs with the golems you own:
-	-- EconomyConfig.techPrice reads WorkerConfig.priceOf; Price is the first's).
-	-- No machine slot: the golem slots cap it (Placement "WorkerLimit").
+	-- the Automated Miner (owner 2026-11-29, docs/plans/GOLEM_WORKERS_PLAN.md): a mossy
+	-- stone arch with a drill (the owner's picture). Every SpeedTimes seconds it drills
+	-- one dirty ore of the deepest floor its owner can reach and hands it to the Ore
+	-- Cleaner standing right in front of it (MinerService); with no cleaner there it
+	-- waits. Owner 2026-11-30: 300K (PriceKept), at most MaxMiners on a plot.
 	{
-		Id = WorkerConfig.MachineId,
-		Name = WorkerConfig.Name,
-		Description = "A mossy stone golem and its pad. Send it into one of your mines: it drills ore into its sack and brings it home.",
+		Id = "AutoMiner",
+		Name = "Auto Miner",
+		Description = "Drills an ore of your deepest mine every few seconds. Put an Ore Cleaner right in front of it: the clean ore goes into your Ore Pen.",
 		Size = { 2, 2 },
-		Price = WorkerConfig.Prices[1],
+		Price = 300e3,
+		Category = "Mining",
+		Order = 30, -- (after the four golems)
+		Behaviour = "Miner",
+		NoIntake = true,
+		Time = 8,
+		SpeedTimes = { 8, 7, 6, 5, 4, 3 },
+		Upgrades = { Speed = { 200e3, 3e6, 50e6, 800e6, 12e9 } },
+	},
+} :: { Machine }
+
+-- Golem Workers (owner 2026-11-29, WorkerConfig, docs/plans/GOLEM_WORKERS_PLAN.md): a golem is
+-- bought as its kind's Golem Pad (owner 2026-12-06: four kinds, Stone .. Royal, each its own
+-- price, money only). No machine slot: the golem slots cap them (Placement "WorkerLimit").
+for i, kind in WorkerConfig.Kinds do
+	table.insert(MachineData.List, {
+		Id = kind.Machine,
+		Name = kind.Name,
+		Description = `{kind.Name}: drills an ore every {kind.DrillSeconds} s, walks {kind.Walk}x as fast{if kind.Luck > 0
+			then `, +{math.floor(kind.Luck * 100 + 0.5)}% ore luck`
+			else ""}. Send it into one of your mines; it brings the ore home in its sack.`,
+		Size = { 2, 2 },
+		Price = kind.Price,
 		Category = "Workers",
-		Order = 26, -- after the machines (belts first)
+		Order = 25 + i,
 		Behaviour = WorkerConfig.Behaviour,
 		NoIntake = true,
 		SlotFree = true,
-	},
-} :: { Machine }
+	})
+end
 
 -- The droppers and the Money Laser (Config/DropperConfig, owner 2026-10-21;
 -- real ore on the belts 2026-10-24): a dropper is a 2 x 2 machine with no
@@ -634,6 +681,7 @@ for i, dropper in DropperConfig.List do
 		Order = 100 + i,
 		Behaviour = "Dropper",
 		NoIntake = true,
+		Retired = true, -- the Auto Miner + Ore Cleaner replaced the droppers (owner 2026-11-29)
 	})
 end
 table.insert(MachineData.List, {
@@ -645,6 +693,7 @@ table.insert(MachineData.List, {
 	Category = "Droppers",
 	Order = 100 + #DropperConfig.List + 1,
 	Behaviour = "Laser",
+	Retired = true, -- with the droppers (owner 2026-11-29)
 	Accepts = { Drop = true },
 	ConveyorFaces = "NoFront",
 	WrongHint = "The Money Laser only doubles ore from a dropper.",
@@ -666,7 +715,12 @@ MachineData.PriceKept = {
 	Slide = true,
 	Platform = true,
 	PowerPole = true,
-	GolemPad = true, -- (the owner's golem prices, WorkerConfig.Prices, 2026-11-30)
+	GolemPad = true, -- the golems' pads: the owner's prices (WorkerConfig.Kinds, 2026-12-06)
+	GolemPadLava = true,
+	GolemPadCrystal = true,
+	GolemPadRoyal = true,
+	AutoMiner = true, -- (the owner's prices 2026-11-30: 300K, speed 200K .. 12B)
+	AutoCleaner = true, -- (the owner's 100K, 2026-11-30; its Quality curve x2 in place)
 } :: { [string]: boolean }
 local function doubled(list: { number }?)
 	if list then
@@ -708,26 +762,20 @@ table.sort(MachineData.Buildable, function(a: Machine, b: Machine): boolean
 	return a.Order < b.Order
 end)
 
--- New players get these placed for free (grid X, Z, rotation 0-3).
--- (bigger plots) (8, 4) on a 12-cell grid; a bigger grid moves them with it
--- (as BaseLayout.GridShift): the same plot-local x and the same distance from
--- the back wall (and its chutes). The Cleaning Station that stood at (4, 4)
--- left the kit (owner 2026-10-24): every plot's yard has its own now
--- (BaseLayout.CleaningStation, CleaningService); old saves keep theirs.
-local KIT_SHIFT_X = (GameConfig.PlotCells - 12) / 2
-local KIT_SHIFT_Z = GameConfig.PlotCells - 12
-MachineData.StarterKit = {
-	{ Id = "ClayFurnace", X = 8 + KIT_SHIFT_X, Z = 4 + KIT_SHIFT_Z, R = 0 },
-	-- the Furnace takes crushed ore only (owner 2026-10-24): the Crusher stands behind it
-	-- (toward the back wall) and drops its piles straight into it
-	{ Id = "Crusher", X = 8 + KIT_SHIFT_X, Z = 6 + KIT_SHIFT_Z, R = 0 },
-}
+-- New players get these placed for free (grid X, Z, rotation 0-3). The Cleaning Station
+-- left the kit 2026-10-24 (every plot's yard has its own: BaseLayout.CleaningStation);
+-- (owner 2026-11-29: the Furnace and the Crusher left the game with the smelting line; new
+-- players start with their yard's Cleaning Station and buy an Auto Miner + Ore Cleaner)
+MachineData.StarterKit = {} :: { { Id: string, X: number, Z: number, R: number } }
 
 MachineData.BaseMachineSlots = 10
 MachineData.SlotUpgrade = { Amount = 3, Prices = { 1000, 5000 } }
 MachineData.WorkshopPassSlots = 6
 MachineData.BaseConveyorSlots = 40
 MachineData.WorkshopPassConveyors = 20
+
+-- Auto Miners on one plot at most (owner's plan 2026-11-30; Placement "MinerLimit").
+MachineData.MaxMiners = 5
 
 -- Finished items a machine holds while its front is blocked.
 MachineData.MaxOutBuffer = 4
@@ -1038,6 +1086,11 @@ function MachineData.processTime(machine: Machine, bellowsLevel: any, speedLevel
 	local base = machine.Time or 0
 	if not (base > 0) then
 		return 0
+	end
+	local times = machine.SpeedTimes
+	if times then
+		-- the owner's own table (no Bellows): level 0 = times[1]
+		return times[wholeLevel(speedLevel, #times - 1) + 1]
 	end
 	local bellows = 1 - MachineData.Bellows.SpeedPerLevel * wholeLevel(bellowsLevel, #MachineData.Bellows.Prices)
 	return math.max(GameConfig.MinProcessTime, base * bellows * MachineData.speedMult(speedLevel))

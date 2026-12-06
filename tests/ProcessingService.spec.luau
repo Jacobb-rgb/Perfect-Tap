@@ -367,13 +367,13 @@ return function(T, Loader)
 		local prompt = m.Model.PrimaryPart.Prompt:FindFirstChild("LoadPrompt")
 		T.eq(attr(m, "Quality"), 0, "level 0 shown")
 		T.eq(attr(m, "QualityOdds"), "60% Rough · 40% Clean", "level 0 odds")
-		T.eq(prompt.ObjectText, "Cleaning Plant · Quality 0", "the level on the prompt (the odds are on the billboard)")
+		T.eq(prompt.ObjectText, "Ore Cleaner · Quality 0", "the level on the prompt (the odds are on the billboard)")
 		-- the Tech shop writes the level; the plant shows it within a second
 		w.data.MachineUpgrades = { AutoCleaner = { Quality = 5 } }
 		tick(m, 0.5)
 		T.eq(attr(m, "Quality"), 5, "level 5 shown")
 		T.eq(attr(m, "QualityOdds"), "20% Clean · 50% Pristine · 30% Flawless", "level 5 odds")
-		T.eq(prompt.ObjectText, "Cleaning Plant · Quality 5", "prompt names the level")
+		T.eq(prompt.ObjectText, "Ore Cleaner · Quality 5", "prompt names the level")
 		T.truthy(#prompt.ObjectText <= 32, "short enough for a phone's prompt")
 		local grades = {}
 		local now = 10

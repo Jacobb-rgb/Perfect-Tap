@@ -44,6 +44,7 @@ local DropperBuilder = require(script.Parent.DropperBuilder)
 local BlockKit = require(script.Parent.BlockKit)
 local LaserBuilder = require(script.Parent.LaserBuilder)
 local WorkerBuilder = require(script.Parent.WorkerBuilder)
+local WorkerConfig = require(script.Parent.Parent.Config.WorkerConfig)
 local MachineData = require(script.Parent.Parent.Config.MachineData)
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local DropperConfig = require(script.Parent.Parent.Config.DropperConfig)
@@ -2213,9 +2214,14 @@ function MachineBuilder.build(id: string, level: number?, tier: number?): Model
 		model = KitMachines.conveyor(nil, id == "ExpressConveyor")
 	elseif id == "Platform" then
 		model = KitMachines.platform()
-	elseif id == "GolemPad" then
-		-- a Golem Worker's pad (the golem itself is built on each client: WorkerController)
-		model = WorkerBuilder.pad()
+	elseif WorkerConfig.isPadMachine(id) then
+		-- a Golem Worker's pad, its rune ring in its kind's glow (the golem itself is built
+		-- on each client: WorkerController)
+		model = WorkerBuilder.pad(WorkerConfig.KindByMachine[id].Look)
+		model:SetAttribute("MachineId", id)
+	elseif id == "AutoMiner" then
+		-- the Auto Miner (the owner's drill arch), its chute ending at the shared Output point
+		model = WorkerBuilder.miner(Grid.outputLocal(id))
 	elseif id == "BeltLift" or id == "Slide" then
 		-- 3 cells long, rising one deck (MachineData.DeckHeight), inside its footprint
 		local info = MachineData.ById[id]

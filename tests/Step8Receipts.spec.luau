@@ -52,6 +52,7 @@ return function(T, Loader)
 	local EXPECTED_GRANTS = {
 		BigPass = "Perks",
 		Podiums = "Perks",
+		WorkerSlots = "Perks", -- the Golem Workers' +2 slots (owner 2026-11-30: 50 R$)
 		OfflineExtension = "Perks",
 		HoverboardCustom = "Hoverboard",
 		StarComet = "RebirthWeapon",

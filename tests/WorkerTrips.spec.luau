@@ -99,6 +99,21 @@ return function(T, Loader)
 		T.eq(WorkerLogic.loadCount(c), WorkerConfig.capacity(c.Sack))
 	end)
 
+	T.test("WorkerTrip: a better kind walks and drills faster and takes the owner's luck up", function()
+		local royal = WorkerLogic.newRecord(1, "Royal")
+		royal.Floor = "Quarry"
+		WorkerTrip.send(royal, T0, 9, 2)
+		T.eq(royal.Until, T0 + WorkerConfig.walkSeconds("Quarry", "Royal"), "half the Stone golem's walk")
+		T.eq(royal.Luck, 2 * 1.5, "the owner's luck x 1.5")
+		WorkerTrip.advance(royal, royal.Until + 10 * WorkerConfig.drillSeconds("Royal"), true)
+		T.eq(WorkerLogic.loadCount(royal), 10, "an ore every 2 s")
+		local stone = quarryRecord()
+		WorkerTrip.send(stone, T0, 9, 2)
+		T.eq(stone.Luck, 2, "a Stone golem adds nothing")
+		WorkerTrip.advance(stone, stone.Until + 10 * WorkerConfig.drillSeconds("Royal"), true)
+		T.eq(WorkerLogic.loadCount(stone), 4, "an ore every 5 s")
+	end)
+
 	T.test("WorkerTrip: rolls follow the floor's table; luck only ever moves an ore up", function()
 		local floor = MineFloors.ById.Quarry
 		local plain = 0
@@ -344,6 +359,30 @@ return function(T, Loader)
 			T.truthy(w.act("UpgradeSack", { Id = id, Level = 4 }).Ok)
 			T.eq(w.act("UpgradeSack", { Id = id, Level = 5 }).Reason, "MaxSack")
 			T.eq(WorkerConfig.capacity(record.Sack), 200)
+		end)
+	end)
+
+	T.test("WorkerService: selling a golem: home with an empty sack, half its price back, pad and record gone", function()
+		run(function(w)
+			local two = WorkerLogic.find(w.data, 2)
+			two.Load["Raw|Coal||"] = 2
+			T.eq(w.act("Sell", { Id = 2 }).Reason, "CollectFirst", "never sell its ore away")
+			two.Load = {}
+			local coins, earned = w.data.Coins, w.data.TotalEarned
+			local r = w.act("Sell", { Id = 2 })
+			T.eq(r.Ok, true)
+			T.eq(r.Count, 125e3, "half the Stone golem's 250K")
+			T.eq(w.data.Coins - coins, 125e3)
+			T.eq(w.data.TotalEarned, earned, "a refund, not income")
+			T.eq(WorkerLogic.find(w.data, 2), nil, "its record gone")
+			T.eq(w.data.MachineInventory[WorkerConfig.MachineId], nil, "its pad gone from the build menu")
+			T.eq(WorkerLogic.owned(w.data), 1)
+			T.eq(w.act("Sell", { Id = 2 }).Reason, "BadGolem", "sold once")
+			-- out working: not now
+			local id = w.pad.C
+			w.act("SetFloor", { Id = id, Floor = "Quarry" })
+			w.act("Send", { Id = id })
+			T.eq(w.act("Sell", { Id = id }).Reason, "NotHome")
 		end)
 	end)
 

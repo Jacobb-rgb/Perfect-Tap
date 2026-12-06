@@ -2,7 +2,7 @@
 
 The owner's brief (pasted prompt, 2026-11-29) plus the concept image in this chat: a big low-poly stone-block golem
 with moss, green glowing eyes and green crack lines; the Automated Miner as a mossy stone arch with a drill over a rock
-(drill → stone breaks → ore drops). **Status: the owner said yes on 2026-11-30 (with the prices below). Phase 2 next.**
+(drill → stone breaks → ore drops). **Status (2026-12-06): phases 1-5 on main (44fb09b9, a67972d2, 3518ac63); phases 6-9 on `feat/golem-miner` for the owner's test; phase 10 (polish) next. The smelting machines became NotSold (not Retired: nobody has one before release, their code stays for the tests).**
 
 ## Owner decisions (2026-11-29)
 - The Automated Miner + Ore Cleaner **replace** the droppers (all 7), the Money Laser, the Furnace (all tiers), the

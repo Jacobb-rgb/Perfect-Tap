@@ -164,7 +164,7 @@ LobbyLayout.Budget = {
 		Backdrop = { Parts = 4800, LobbyParts = 500, Lights = 10, LobbyLights = 3 }, -- + Spectrum strata and spires (Candy mountains), + Horizon (~2,450)
 		Plaza = { Parts = 3615, LobbyParts = 3615, Lights = 31, LobbyLights = 30 }, -- (2026-11-21, owner: "ať drží blastery a ne pistole": the two stone kings at THE GREAT FORGE's steps raise the game's round blaster in place of the long rifle, +51 parts each: 3,584 measured (tests/LobbyPlaza.spec.luau), + ~30) (2026-11-10, owner: the billboard in the mountains, 39 parts and three spotlights with shadows off, outside the lobby area: 3,479 parts measured, 3,440 of them in the lobby area, 31 lights, 28 of them in the lobby area) (2026-10-25, owner: the golden dragon statue holding the TERRA FORGE sign in place of the fire crystal: 3,213 -> 3,459 measured, +1 light) (2026-10-20, owner: the street lamps along every road, ~35 lamps of 12-14 parts, every other one lit, in place of the 9 road lanterns, and every road a neon walkway without kerbs and studs) (2026-10-20: the blaster gallery, ~500 parts, went with THE GREAT FORGE's hall; the open passage's stone pillars and the bridge garden under and behind the roof came, ~700, and the two stone kings at its steps, ~390, no lights) + facade aprons, planters, ore carts, + Plaza/Life (~220: miners, hanging lanterns, stall-front props)
 		Districts = { Parts = 2500, LobbyParts = 2500, Lights = 11, LobbyLights = 11 }, -- (2026-10-23: + the DROPPERS shop's grounds and round roof, 2,469 measured) + v2 stalls, concept v2 look (~2,080 parts after perf pass 1) + the walk-in DROPPERS shop (owner 2026-10-23, ~2,425; the map total stays inside MapParts / LobbyParts)
-		Flora = { Parts = 4150, LobbyParts = 3260, Lights = 8, LobbyLights = 8 }, -- (owner 2026-10-25: three trees round the BACKPACKS shop; 3,229 measured in the lobby area on main ebbb9c5f, + ~30) the town-edge tree belts, the scatter, the Meadow (~1,770: lawns, fences, ponds, jungle trees on the lawns and the mountains; the town houses went 2026-10-18) + the Wilds (owner 2026-10-21, ~790: pebble, grass, flower, bush and stump groups on the lawns and the near mountains' green tops, five secrets; ~410 of them in the lobby area, a few of the Meadow lawn's tufts make way) + the bigger plots (2026-10-21, 16x16 grid: the meadow, ponds and wilds on the new south lawns, the town belt's road-side row on along the longer plot roads; 3,880 measured, 3,004 of them in the lobby area) + the lawn behind the Vault where the sea bay was (owner 2026-10-22: a koi pond, 8 voxel trees, a butterfly and its share of the meadow's capped lawn pieces: the town's lawn ~26% thinner, tufts 100 -> 58, flower beds 47 -> 34, Meadow.Max; 3,956 measured, 3,047 of them in the lobby area) (owner 2026-10-24, "quality over the limits": the town's lawn back to its full density, tufts 58 -> 100, flower beds 34 -> 48, patches 52 -> 60, bushes 30 -> 36, rocks 20 -> 24, the lawn behind the Vault keeping its own share on top, Meadow.Max / Meadow.SouthLawnMax: 4,046 measured, 3,173 of them in the lobby area, + ~30: LobbyParts 3,100 -> 3,205; Parts unchanged)
+		Flora = { Parts = 4180, LobbyParts = 3260, Lights = 8, LobbyLights = 8 }, -- (2026-12-06: the lawn and wilds fill the spot the DROPPERS house left, 4,151 measured: Parts 4,150 -> 4,180; the house and its showroom took far more) (owner 2026-10-25: three trees round the BACKPACKS shop; 3,229 measured in the lobby area on main ebbb9c5f, + ~30) the town-edge tree belts, the scatter, the Meadow (~1,770: lawns, fences, ponds, jungle trees on the lawns and the mountains; the town houses went 2026-10-18) + the Wilds (owner 2026-10-21, ~790: pebble, grass, flower, bush and stump groups on the lawns and the near mountains' green tops, five secrets; ~410 of them in the lobby area, a few of the Meadow lawn's tufts make way) + the bigger plots (2026-10-21, 16x16 grid: the meadow, ponds and wilds on the new south lawns, the town belt's road-side row on along the longer plot roads; 3,880 measured, 3,004 of them in the lobby area) + the lawn behind the Vault where the sea bay was (owner 2026-10-22: a koi pond, 8 voxel trees, a butterfly and its share of the meadow's capped lawn pieces: the town's lawn ~26% thinner, tufts 100 -> 58, flower beds 47 -> 34, Meadow.Max; 3,956 measured, 3,047 of them in the lobby area) (owner 2026-10-24, "quality over the limits": the town's lawn back to its full density, tufts 58 -> 100, flower beds 34 -> 48, patches 52 -> 60, bushes 30 -> 36, rocks 20 -> 24, the lawn behind the Vault keeping its own share on top, Meadow.Max / Meadow.SouthLawnMax: 4,046 measured, 3,173 of them in the lobby area, + ~30: LobbyParts 3,100 -> 3,205; Parts unchanged)
 		Vault = { Parts = 3500, LobbyParts = 3500, Lights = 6, LobbyLights = 6 }, -- the Blaster Vault, its statues and jungle trees (2026-11-21, owner: the game's round blasters in place of the long rifles in the statues' hands, back to back on the gable, as the hologram over the roof and inside: ~+430 parts, 5 lights)
 	} :: { [string]: { Parts: number, LobbyParts: number, Lights: number, LobbyLights: number } },
 	-- Land.luau (the Backdrop package restyles it) had 1775 parts before the
@@ -193,24 +193,6 @@ end
 -- outer coast move out with it. Both shifts are 0 at 12 cells.
 local GRID = WorldLayout.PlotGrid
 
--- The DROPPERS house (owner 2026-10-23) and the half-round walkway apron in
--- front of its porch (owner: "a half circle in front of it"; later "turn the
--- shop so its entrance faces the crystal in the middle, and make it wider"):
--- the house stands north-east of the plaza between the plaza rim, the east
--- spur, the east plot road and the ore outcrops at (56, 46) and (50, 58),
--- its front to the plaza's fire crystal; the apron's straight edge runs
--- along the porch front and its round edge reaches the plaza rim.
-local DROPPERS_DIR = Vector3.new(math.cos(math.rad(34)), 0, math.sin(math.rad(34)))
-local DROPPERS_CENTER = DROPPERS_DIR * 53.5
-local DROPPERS_FACING = -DROPPERS_DIR
-LobbyLayout.DroppersFront = 4.5 -- the front wall's local z (DropperShopBuilder.Room.Front)
-local DROPPERS_APRON = DROPPERS_CENTER + DROPPERS_FACING * (LobbyLayout.DroppersFront + 4.7)
-LobbyLayout.DroppersApron = {
-	Center = DROPPERS_APRON, -- the middle of the straight edge
-	Radius = DROPPERS_APRON.Magnitude - 36.1, -- (to the plaza rim)
-	Back = 4.2, -- from the straight edge back to the house wall (the apron is a U)
-	PorchHalf = 5.4, -- half the porch's width (no panels under its planks)
-}
 local function south(p: Vector3): Vector3
 	return p + Vector3.new(0, 0, GRID.SouthShift)
 end
@@ -379,25 +361,6 @@ LobbyLayout.Pieces = {
 		Size = v(26, 14, 30),
 		Facing = v(-1, 0, 0),
 		Note = "Fenced sunken-look dirt pit with a dinosaur skeleton, tools, FOSSIL DIG sign: the artifacts + Kingdom of Kaldrum story corner. Tag FossilDig on the model.",
-	},
-	{
-		Id = "DroppersHouse",
-		Package = "Districts",
-		-- the DROPPERS shop (owner 2026-10-23) where the FOSSIL DIG stood, its front to the crystal
-		Center = DROPPERS_CENTER,
-		-- (the walk-in shop 30 wide and 15 deep + the porch)
-		Size = v(32, 27, 23),
-		Facing = DROPPERS_FACING,
-		Note = "Town-style house (stone ground floor, timber upper floor, terracotta roof, DROPPERS sign); its porch counter carries the DropperCounter tag (ShopService: opens the Tech shop).",
-	},
-	{
-		Id = "DroppersApron",
-		Package = "Plaza",
-		Center = LobbyLayout.DroppersApron.Center + DROPPERS_FACING * (LobbyLayout.DroppersApron.Radius / 2),
-		Size = v(LobbyLayout.DroppersApron.Radius * 2 + 1, 1, LobbyLayout.DroppersApron.Radius),
-		Facing = DROPPERS_FACING,
-		Walkable = true,
-		Note = "Half-round neon walkway apron in front of the DROPPERS porch (Plaza/Roads), street lamps at its two ends.",
 	},
 	{
 		Id = "CapsuleStall",

@@ -341,6 +341,7 @@ TechShopView.CategoryColors = {
 	Power = rgb(120, 220, 120),
 	Droppers = rgb(190, 110, 255),
 	Workers = rgb(120, 190, 70), -- the Golem Pad (moss green)
+	Mining = rgb(230, 170, 60), -- the Auto Miner (drill gold)
 } :: { [string]: Color3 }
 
 type Metrics = {
@@ -758,7 +759,7 @@ local function machineCard(entry: EconomyConfig.TechItem, state: { [string]: any
 	-- a Golem Worker: "Golem Slots: 3 / 4", and no BUY past the golem slots (the
 	-- server refuses it: ShopService "NoGolemSlots")
 	local golemTop = false -- every golem there is bought: the card is done
-	if machine.Id == WorkerConfig.MachineId then
+	if WorkerConfig.isPadMachine(machine.Id) then
 		local golems, golemSlots = TechShopView.golemSlots(state)
 		slotText = WorkerConfig.slotsText(golems, golemSlots)
 		slotsFull = golems >= golemSlots
@@ -1341,7 +1342,7 @@ TechShopView.Paint = "Yellow" -- the header band: the shop's colour (LightSkin.B
 TechShopView.TabPaints = { Machines = "Orange", Upgrades = "Blue", Automation = "Purple" } :: { [string]: string }
 -- the cards' paints: a machine (and its upgrades) by category, the rest by item
 TechShopView.CategoryPaints =
-	{ Processing = "Orange", Logistics = "Blue", Selling = "Green", Power = "Teal", Droppers = "Purple", Workers = "Green" } :: { [string]: string }
+	{ Processing = "Orange", Logistics = "Blue", Selling = "Green", Power = "Teal", Droppers = "Purple", Workers = "Green", Mining = "Yellow" } :: { [string]: string }
 TechShopView.ItemPaints = { Bellows = "Pink", Slots = "Purple", Billboard = "Purple" } :: { [string]: string }
 
 local WHITE = Color3.new(1, 1, 1)

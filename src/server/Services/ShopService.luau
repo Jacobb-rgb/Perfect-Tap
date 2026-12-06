@@ -307,7 +307,7 @@ function ShopService.buy(player: Player, entry: TechItem, count: any?, level: an
 		return false, reason or "BadItem", nil
 	end
 	-- a Golem Worker: no more golems than golem slots (the "+2 Golem Slots" pass adds 2)
-	local golem = entry.Kind == "Machine" and entry.Machine == WorkerConfig.MachineId
+	local golem = entry.Kind == "Machine" and WorkerConfig.isPadMachine(entry.Machine)
 	if golem and WorkerLogic.owned(data) >= WorkerConfig.slots(Perks.has(player, WorkerConfig.PassPerk)) then
 		return false, "NoGolemSlots", nil
 	end

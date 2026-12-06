@@ -254,6 +254,19 @@ local LIST: { Product } = {
 		Description = "Unlocks podiums 4 and 5 on your base.",
 		Perks = { "Podiums" },
 	},
+	-- the Golem Workers' two more slots (owner 2026-11-29 / 11-30: 50 R$; WorkerConfig.PassPerk):
+	-- 4 golems -> 6. Bought from the golem's window (StoreConfig.SoldElsewhere); a refund
+	-- never deletes golems 5 and 6, they rest (WorkerService.rests)
+	{
+		Key = "WorkerSlots",
+		Grant = "Perks",
+		Kind = "GamePass",
+		Id = 0,
+		Robux = 50,
+		Name = "+2 Golem Slots",
+		Description = "Two more Golem Worker slots: 6 golems working for you instead of 4.",
+		Perks = { "WorkerSlots" },
+	},
 	{
 		Key = "OfflineExtension",
 		Grant = "Perks",
