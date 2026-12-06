@@ -1363,3 +1363,33 @@ clones of one cached build, 3 a check, nearest first, only the torso casts a sha
 card says MAX with every golem ("MaxGolems"); golem Ids go up to the fixed `WorkerConfig.MaxRecordId` (32), so a
 shorter price list loses no golem; records are repaired in place (references stay) and a renamed ore in a sack
 keeps its count; pads stay off platform decks; the client check runs in a pcall.
+
+## Golem Workers, phases 3-5: the window, trips, the sack and collecting (2026-12-06)
+
+New: WorkerTrip (a trip as a timeline: State + Since + Until, one ore every DrillSeconds rolled from the trip's Seed,
+idempotent `advance`, offline = the same maths), WorkerRoutes (pad → plot road → rim road → quarry ramp → Gate /
+DEPTHS / tunnel; floors 4-6 by the quarry elevator), WorkerPose (Idle / Walk / Mine / Wait), WorkerView (the
+window), WorkerAction (SetFloor, Send, Recall, Collect, UpgradeSack), one 1 s server clock for all golems out,
+`Stats.WorkerOres`. Tests: WorkerTrips.spec (9), WorkerWorld.spec (5).
+
+Server-authoritative: the client only asks; the server checks the golem is the player's, home / out, on a placed
+pad, inside the golem slots, the mine reachable (`ElevatorService.ridable`), room in the sack, the next sack level
+and the coins. Ore comes only from the timeline (never from a request). Collect moves ore into the Ore Pen while it
+has room and keeps the rest in the sack; a second press finds nothing ("Empty"). A packed-up pad ends the trip with
+its ore (`WorkerTrip.pocket`); a rebirth that locks the mine turns the trip home. Worker ore does not count toward
+`OresMined` (no AFK quests) and never rolls a secret ore, relic or artifact.
+
+### What to test in Studio
+1. Open a Golem Pad's console (E / Y): the window shows the golem, `Golem Slots`, six mines (locked ones grey
+   with "Blaster 5" / "Buy its elevator ride"), the sack and its UPGRADE price.
+2. Pick Greystone Quarry, SEND TO WORK: the golem walks off its pad, out to the plot road, north to the rim road,
+   down the quarry ramp to its own rock near the Gate (about 30 s) and starts slamming it; chips fly, the rock's
+   cracks glow, its sack fills (the bar and the ore in the sack on its back).
+3. At 25 ore it walks home and waits ("Waiting for you", a full sack). COLLECT ORE: "+25 ore" and 25 dirty ores
+   in the Ore Pen. With an almost full pen only what fits moves; the rest stays in the sack.
+4. CALL BACK while it walks or mines: it turns home. Pick the pad up mid-trip: it is home at once with its ore.
+5. Send it, leave the game for 10 minutes, rejoin: it is home with a full sack (offline work).
+6. UPGRADE the sack: 25 → 50 → 100 → 200, each price taken once (double taps buy one level).
+7. Floors 4-6 (with the ticket bought): the golem walks to the quarry's elevator, vanishes and appears at the
+   floor's elevator, then walks to its rock.
+8. Phone and gamepad: the window fits, B / Backspace closes it, walking away closes it.

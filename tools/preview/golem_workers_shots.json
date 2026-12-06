@@ -61,5 +61,119 @@
    0.5
   ],
   "fov": 50
+ },
+ "golem_plot": {
+  "scene": "golem_workers_game",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 120,
+  "maxLights": 24,
+  "position": [
+   -74,
+   10,
+   -100
+  ],
+  "target": [
+   -92,
+   2.5,
+   -82
+  ],
+  "fov": 56
+ },
+ "golem_plot_window": {
+  "scene": "golem_workers_game",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 120,
+  "maxLights": 24,
+  "position": [
+   -68,
+   13,
+   -84
+  ],
+  "target": [
+   -92,
+   3,
+   -84
+  ],
+  "fov": 56,
+  "ui": "ui_golem_window"
+ },
+ "golem_plot_window_phone": {
+  "scene": "golem_workers_game",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 120,
+  "maxLights": 24,
+  "position": [
+   -68,
+   13,
+   -84
+  ],
+  "target": [
+   -92,
+   3,
+   -84
+  ],
+  "fov": 56,
+  "ui": "ui_golem_window_phone",
+  "width": 1600,
+  "height": 900
+ },
+ "golem_road": {
+  "scene": "golem_workers_game",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 120,
+  "maxLights": 24,
+  "position": [
+   -52,
+   9,
+   -78
+  ],
+  "target": [
+   -70,
+   3,
+   -96
+  ],
+  "fov": 52
+ },
+ "golem_quarry": {
+  "scene": "golem_workers_game",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 80,
+  "maxLights": 24,
+  "position": [
+   -34,
+   -3,
+   -192
+  ],
+  "target": [
+   -17,
+   -10,
+   -174
+  ],
+  "fov": 52
  }
 }

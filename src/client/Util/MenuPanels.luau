@@ -53,6 +53,7 @@ MenuPanels.Names = {
 	"EmoteController", -- the EMOTES menu
 	"BackpackController", -- the backpack inventory (the HUD's backpack button)
 	"MachineUpgradeController", -- a machine's upgrades, at the machine (its "Upgrades" prompt)
+	"WorkerController", -- a Golem Worker's window, at its pad's console (its "Golem" prompt)
 }
 
 local cache: { [string]: any } = {}

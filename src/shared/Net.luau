@@ -163,6 +163,9 @@ Net.Events = {
 	--   "Lock" { Id, Locked: boolean } (a locked golem is never deleted) |
 	--   "Delete" { Ids: { Id } (1..GolemConfig.MaxDelete whole numbers; locked ones are
 	--   skipped) } (GolemConfig helpers)
+	WorkerAction = { Rate = 4, Burst = 8 }, -- (op, { Id, ... }): the Golem Workers (WorkerService):
+	--   "SetFloor" { Id, Floor } | "Send" { Id } | "Recall" { Id } | "Collect" { Id } |
+	--   "UpgradeSack" { Id, Level }; answer ActionResult { Action = "Worker", Op, Ok, Reason?, Id?, Count? }
 	WheelAction = { Rate = 1, Burst = 3 }, -- ("Spin"): the free daily spin when
 	--   WheelConfig.ready(data.Wheel.NextSpinAt, now), else one bought spin (data.Wheel.Spins,
 	--   not where paid random items are restricted); answer WheelResult (the player's wheel:

@@ -29,9 +29,11 @@ export type Record = {
 	Floor: string,
 	Load: { [string]: number },
 	State: WorkerConfig.State,
-	Since: number,
-	Seed: number,
-	Luck: number,
+	Since: number, -- os.time() the state began (WorkerTrip)
+	Until: number, -- os.time() a walk ends (0 when not walking)
+	Seed: number, -- the trip's ore rolls
+	Luck: number, -- the owner's ore luck when the trip began
+	Mined: number, -- ores drilled this trip
 }
 
 local PAD = WorkerConfig.MachineId
@@ -103,8 +105,10 @@ function WorkerLogic.newRecord(id: number): Record
 		Load = {},
 		State = WorkerConfig.States.Idle,
 		Since = 0,
+		Until = 0,
 		Seed = 0,
 		Luck = 0,
+		Mined = 0,
 	}
 end
 
@@ -169,8 +173,10 @@ function WorkerLogic.clean(raw: any): Record?
 	local state = raw.State
 	raw.State = if type(state) == "string" and WorkerConfig.States[state] then WorkerConfig.States[state] else WorkerConfig.States.Idle
 	raw.Since = if finite(raw.Since) and raw.Since >= 0 then math.floor(raw.Since) else 0
+	raw.Until = if finite(raw.Until) and raw.Until >= 0 then math.floor(raw.Until) else 0
 	raw.Seed = if whole(raw.Seed) and raw.Seed >= 0 and raw.Seed < TWO32 then raw.Seed else 0
 	raw.Luck = if finite(raw.Luck) and raw.Luck >= 0 then raw.Luck else 0
+	raw.Mined = if whole(raw.Mined) and raw.Mined >= 0 then math.min(raw.Mined, MAX_COUNT) else 0
 	return raw :: Record
 end
 
