@@ -1340,11 +1340,26 @@ lose one (records past the pads give pads back); a client can't pick the price (
 holds (server link). Not yet: the +2 slots pass entry in MonetizationConfig (another chat is editing that file).
 
 ### What to test in Studio
-1. Tech shop (UPGRADES stall or BUILD → SHOP): the first card is **Golem Worker** with `Golem Slots: 0 / 4`
-   and 250K. Buy it: the toast says to open BUILD, the card now says `1 / 4` and 4M.
+1. Tech shop (UPGRADES stall or BUILD → SHOP): near the end of the MACHINES list is **Golem Worker** with
+   `Golem Slots: 0 / 4` and 250K. Buy it: the toast says to open BUILD, the card now says `1 / 4` and 4M.
 2. BUILD: place the Golem Pad on your plot. A mossy stone golem stands on it, a glowing ring under it, a stone
    console at the front corner. Your machine slot count does not change.
 3. Buy and place 4 golems. A 5th buy is refused ("All your golem slots are used").
 4. Pick a pad up and place it again: the same golem comes back. Move a pad: the golem moves with it.
 5. Leave and rejoin: the pads, the golems and the shop price are as before.
 6. Another player near your plot sees your golems; walk far away and back: they vanish and come back.
+7. The pass without Robux (server command bar): `game.Players:GetPlayers()[1]:SetAttribute("Perk_WorkerSlots", true)`.
+   The card says `x / 6` at once; golems 5 and 6 can be bought; at 6 the card says MAX.
+8. The same line with `nil` (a refunded pass): the card says `6 / 4` in red, every placed pad stays; a pad picked
+   up can't be placed again ("All your golem slots are used").
+9. Tap BUY twice very fast: one golem, paid once.
+10. A pad in the build menu and one placed, then rebirth: both golems are still there, the price didn't drop.
+11. A Golem Pad can't go on a platform deck.
+12. Phone (Studio device emulator), 3 players with 4 golems each: walk from the plaza to the plots and teleport
+    home; golems appear a few at a time with no stutter.
+
+QA review (qa-tester, 2026-11-30) found no exploit and no data loss; its 7 smaller points are fixed: golems are
+clones of one cached build, 3 a check, nearest first, only the torso casts a shadow, shown within 120 studs; the
+card says MAX with every golem ("MaxGolems"); golem Ids go up to the fixed `WorkerConfig.MaxRecordId` (32), so a
+shorter price list loses no golem; records are repaired in place (references stay) and a renamed ore in a sack
+keeps its count; pads stay off platform decks; the client check runs in a pcall.

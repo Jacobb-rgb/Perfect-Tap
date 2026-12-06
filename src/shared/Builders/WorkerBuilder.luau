@@ -177,6 +177,12 @@ function WorkerBuilder.golem(fill: number?): Model
 		p:SetAttribute("FillAt", ore[4] :: number)
 	end
 
+	-- phones (up to dozens of golems in view): only the torso casts a shadow
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") then
+			d.CastShadow = d.Name == "Torso"
+		end
+	end
 	model:AddTag(WorkerBuilder.SkipTag)
 	WorkerBuilder.setFill(model, fill or 0)
 	return model

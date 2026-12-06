@@ -757,11 +757,15 @@ local function machineCard(entry: EconomyConfig.TechItem, state: { [string]: any
 	local slotText, slotsFull = TechShopView.slotText(state, machine)
 	-- a Golem Worker: "Golem Slots: 3 / 4", and no BUY past the golem slots (the
 	-- server refuses it: ShopService "NoGolemSlots")
+	local golemTop = false -- every golem there is bought: the card is done
 	if machine.Id == WorkerConfig.MachineId then
 		local golems, golemSlots = TechShopView.golemSlots(state)
 		slotText = WorkerConfig.slotsText(golems, golemSlots)
 		slotsFull = golems >= golemSlots
-		if slotsFull and buys[1].Price ~= nil then
+		if buys[1].Reason == "MaxGolems" then
+			golemTop = true
+			buys[1] = doneBuy("MAX")
+		elseif slotsFull and buys[1].Price ~= nil then
 			-- (the price stays shown: what the next golem would cost)
 			buys[1] = { Text = buys[1].Text, Count = 1, Price = buys[1].Price, Reason = "NoGolemSlots", CanBuy = false }
 		end
@@ -793,11 +797,11 @@ local function machineCard(entry: EconomyConfig.TechItem, state: { [string]: any
 		DetailColor = if full or slotsFull then Theme.Bad elseif owned > 0 or placed > 0 then Theme.Text else Theme.TextDim,
 		Chip = `{machine.Size[1]}x{machine.Size[2]}`,
 		ChipColor = TechShopView.CategoryColors[machine.Category] or Theme.PanelDark,
-		PriceText = Format.money(unitPrice),
-		PriceSub = if pack and packTotal then `{pack} for {Format.money(packTotal)}` else "each",
-		PriceColor = if coins >= unitPrice then Theme.Coin else Theme.Bad,
+		PriceText = if golemTop then "MAX" else Format.money(unitPrice),
+		PriceSub = if golemTop then "every golem" elseif pack and packTotal then `{pack} for {Format.money(packTotal)}` else "each",
+		PriceColor = if golemTop or coins >= unitPrice then Theme.Coin else Theme.Bad,
 		PriceSubColor = if packTotal and coins < packTotal then Theme.Bad else Theme.TextDim,
-		Done = false,
+		Done = golemTop,
 		Buys = buys,
 		Icon = shown.Look or machine.Id,
 		Badge = nil,

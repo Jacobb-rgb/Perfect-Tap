@@ -9,9 +9,16 @@
 	makes the two match: a missing record is created, a record without a pad
 	gets a pad back into the inventory (a golem is never lost), and a placed
 	pad's C (the machine's own setting) names the record living on it.
+
+	clean repairs a record IN PLACE (a service may keep a reference to a
+	record across a buy or a load) and drops every field it doesn't know:
+	a new record field must be added to newRecord and clean. Ids go up to
+	WorkerConfig.MaxRecordId (fixed), never #Prices, so a shorter price list
+	can't delete golems.
 ]]
 
 local ItemData = require(script.Parent.Parent.Config.ItemData)
+local OreData = require(script.Parent.Parent.Config.OreData)
 local WorkerConfig = require(script.Parent.Parent.Config.WorkerConfig)
 
 local WorkerLogic = {}
@@ -101,39 +108,70 @@ function WorkerLogic.newRecord(id: number): Record
 	}
 end
 
--- A saved record made whole, or nil when it can't be one (no valid Id).
+-- A sack's ore key made whole: a renamed ore (OreData.Renamed) takes its new id (the
+-- save's renameOres walks values, not keys), anything that still isn't an item goes.
+local function oreKey(key: any): string?
+	if type(key) ~= "string" or #key > MAX_KEY_LENGTH then
+		return nil
+	end
+	if ItemData.parseKey(key) ~= nil then
+		return key
+	end
+	local kind, ore, rest = string.match(key, "^([^|]*)|([^|]*)(.*)$")
+	local renamed = if ore then OreData.Renamed[ore] else nil
+	if kind and rest and renamed then
+		local moved = kind .. "|" .. renamed .. rest
+		if ItemData.parseKey(moved) ~= nil then
+			return moved
+		end
+	end
+	return nil
+end
+
+-- Repairs a saved record in place (see the header); nil when it can't be one (no valid Id).
 function WorkerLogic.clean(raw: any): Record?
 	if type(raw) ~= "table" then
 		return nil
 	end
 	local id = raw.Id
-	if not (whole(id) and id >= 1 and id <= WorkerConfig.MaxWorkers) then
+	if not (whole(id) and id >= 1 and id <= WorkerConfig.MaxRecordId) then
 		return nil
 	end
-	local record = WorkerLogic.newRecord(id)
-	record.Sack = WorkerConfig.sackLevel(raw.Sack)
+	local defaults = WorkerLogic.newRecord(id)
+	-- the ore first (a table: rebuilt below), then every unknown field goes
+	local oldLoad = raw.Load
+	for key in raw do
+		if (defaults :: any)[key] == nil then
+			raw[key] = nil
+		end
+	end
+	raw.Sack = WorkerConfig.sackLevel(raw.Sack)
 	local floor = raw.Floor
-	record.Floor = if type(floor) == "string" and #floor <= MAX_FLOOR_LENGTH then floor else ""
-	local load = raw.Load
-	if type(load) == "table" then
-		for key, count in load do
-			if
-				type(key) == "string"
-				and #key <= MAX_KEY_LENGTH
-				and ItemData.parseKey(key) ~= nil
-				and whole(count)
-				and count >= 1
-			then
-				record.Load[key] = math.min(count, MAX_COUNT)
+	raw.Floor = if type(floor) == "string" and #floor <= MAX_FLOOR_LENGTH then floor else ""
+	local load: { [string]: number } = {}
+	if type(oldLoad) == "table" then
+		for key, count in oldLoad do
+			local fixed = oreKey(key)
+			if fixed and whole(count) and count >= 1 then
+				load[fixed] = math.min((load[fixed] or 0) + count, MAX_COUNT)
 			end
 		end
 	end
+	if type(oldLoad) == "table" then
+		table.clear(oldLoad)
+		for key, count in load do
+			oldLoad[key] = count
+		end
+		raw.Load = oldLoad
+	else
+		raw.Load = load
+	end
 	local state = raw.State
-	record.State = if type(state) == "string" and WorkerConfig.States[state] then WorkerConfig.States[state] else WorkerConfig.States.Idle
-	record.Since = if finite(raw.Since) and raw.Since >= 0 then math.floor(raw.Since) else 0
-	record.Seed = if whole(raw.Seed) and raw.Seed >= 0 and raw.Seed < TWO32 then raw.Seed else 0
-	record.Luck = if finite(raw.Luck) and raw.Luck >= 0 then raw.Luck else 0
-	return record
+	raw.State = if type(state) == "string" and WorkerConfig.States[state] then WorkerConfig.States[state] else WorkerConfig.States.Idle
+	raw.Since = if finite(raw.Since) and raw.Since >= 0 then math.floor(raw.Since) else 0
+	raw.Seed = if whole(raw.Seed) and raw.Seed >= 0 and raw.Seed < TWO32 then raw.Seed else 0
+	raw.Luck = if finite(raw.Luck) and raw.Luck >= 0 then raw.Luck else 0
+	return raw :: Record
 end
 
 -- The player's worker records (made whole first: writers only).
@@ -217,7 +255,8 @@ function WorkerLogic.reconcile(data: { [string]: any })
 	end
 
 	local pads = WorkerLogic.pads(data)
-	local max = WorkerConfig.MaxWorkers
+	-- (the most golems a save can hold: WorkerConfig.MaxRecordId, not the price list's length)
+	local max = WorkerConfig.MaxRecordId
 	local stock = WorkerLogic.inventory(data)
 	-- more pads than there can be golems (junk): the inventory holds only what can be one
 	if #pads + stock > max then

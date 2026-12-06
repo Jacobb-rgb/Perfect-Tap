@@ -11,7 +11,9 @@
 	Phase 2: the golem stands on its pad while it is home (Idle / Waiting)
 	with its sack showing Fill; away on a trip (Phase 4) it isn't drawn
 	here. One check every CheckEvery seconds for all pads (build near,
-	drop far, follow a moved pad); no per-frame work.
+	drop far, follow a moved pad); no per-frame work. Golems are clones of
+	one cached build, at most BuildPerCheck new ones a check, nearest
+	first (phones: no hitch when a whole street of golems comes into view).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -25,9 +27,11 @@ local WorkerBuilder = require(Shared.Builders.WorkerBuilder)
 local WorkerController = {}
 
 WorkerController.Tag = "GolemPad" -- WorkerService.Tag
-WorkerController.ShowDistance = 140 -- studs from the camera: golems are built within
-WorkerController.HideDistance = 160 -- and dropped past this (no flicker at the edge)
+WorkerController.ShowDistance = 120 -- studs from the camera: golems are built within
+WorkerController.HideDistance = 140 -- and dropped past this (no flicker at the edge)
 WorkerController.CheckEvery = 0.5
+WorkerController.BuildPerCheck = 3 -- new golems a check, nearest first
+WorkerController.WarnEvery = 30 -- seconds between two warnings of a failing check
 
 type Entry = {
 	Pad: Model,
@@ -38,6 +42,18 @@ type Entry = {
 
 local entries: { [Model]: Entry } = {}
 local folder: Folder? = nil
+local template: Model? = nil
+local lastWarn = -math.huge
+
+-- A new golem: a clone of the one cached build (WorkerBuilder.golem).
+local function newGolem(): Model
+	local built = template
+	if not built then
+		built = WorkerBuilder.golem(0)
+		template = built
+	end
+	return (built :: Model):Clone()
+end
 
 local function getFolder(): Folder
 	local f = folder
@@ -87,32 +103,42 @@ local function paintFill(entry: Entry)
 	end
 end
 
--- Builds, drops or moves one pad's golem for a camera at `eye`.
-local function update(entry: Entry, eye: Vector3)
+-- Drops or moves one pad's golem for a camera at `eye`; returns the distance
+-- when it should be built (none yet, home, near), else nil.
+local function update(entry: Entry, eye: Vector3): number?
 	local pad = entry.Pad
 	local home = homeOf(pad)
 	if not home or not WorkerController.atHome(pad) then
 		dropGolem(entry)
-		return
+		return nil
 	end
 	local distance = (home.Position - eye).Magnitude
-	if entry.Golem == nil then
-		if distance > WorkerController.ShowDistance then
-			return
-		end
-		local golem = WorkerBuilder.golem(0)
-		entry.Golem = golem
-		paintFill(entry)
-		golem.Parent = getFolder()
-	elseif distance > WorkerController.HideDistance then
-		dropGolem(entry)
-		return
+	local golem = entry.Golem
+	if golem == nil then
+		return if distance <= WorkerController.ShowDistance then distance else nil
 	end
-	local golem = entry.Golem :: Model
+	if distance > WorkerController.HideDistance then
+		dropGolem(entry)
+		return nil
+	end
 	if entry.Home ~= home then
 		entry.Home = home
 		golem:PivotTo(home)
 	end
+	return nil
+end
+
+local function build(entry: Entry)
+	local home = homeOf(entry.Pad)
+	if not home then
+		return
+	end
+	local golem = newGolem()
+	entry.Golem = golem
+	entry.Home = home
+	paintFill(entry)
+	golem:PivotTo(home)
+	golem.Parent = getFolder()
 end
 
 local function forget(pad: Model)
@@ -140,10 +166,7 @@ local function track(instance: Instance)
 			paintFill(entry)
 		end)
 	)
-	local camera = Workspace.CurrentCamera
-	if camera then
-		update(entry, camera.CFrame.Position)
-	end
+	-- (built by the next check, within its budget)
 end
 
 local function checkAll()
@@ -152,12 +175,22 @@ local function checkAll()
 		return
 	end
 	local eye = camera.CFrame.Position
+	local wanted: { { Entry: Entry, Distance: number } } = {}
 	for pad, entry in entries do
 		if pad.Parent == nil then
 			forget(pad)
 		else
-			update(entry, eye)
+			local distance = update(entry, eye)
+			if distance then
+				table.insert(wanted, { Entry = entry, Distance = distance })
+			end
 		end
+	end
+	table.sort(wanted, function(a, b): boolean
+		return a.Distance < b.Distance
+	end)
+	for i = 1, math.min(#wanted, WorkerController.BuildPerCheck) do
+		build(wanted[i].Entry)
 	end
 end
 
@@ -184,7 +217,12 @@ function WorkerController.start()
 	task.spawn(function()
 		while true do
 			task.wait(WorkerController.CheckEvery)
-			checkAll()
+			-- one failing check never ends the golems for the session
+			local ok, err = pcall(checkAll)
+			if not ok and os.clock() - lastWarn >= WorkerController.WarnEvery then
+				lastWarn = os.clock()
+				warn(`[WorkerController] check failed: {err}`)
+			end
 		end
 	end)
 end
