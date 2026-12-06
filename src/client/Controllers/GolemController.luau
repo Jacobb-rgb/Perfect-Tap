@@ -372,23 +372,15 @@ local function inSight(view: GolemView.Refs, frame: ViewportFrame): boolean
 	return a.X + s.X > g.X and a.X < g.X + gs.X and a.Y + s.Y > g.Y and a.Y < g.Y + gs.Y
 end
 
--- A few waiting pictures get their outline (the ones on screen first).
+-- A few waiting pictures get their outline (the ones in sight first).
 local function fillOutlines(view: GolemView.Refs)
 	for _ = 1, GolemController.OutlinesPerFrame do
-		local pick = 0
-		for i, frame in outlineQueue do
-			if pick == 0 then
-				pick = i
-			end
-			if inSight(view, frame) then
-				pick = i
-				break
-			end
-		end
-		if pick == 0 then
+		local frame = GolemViewOutline.next(outlineQueue, function(f: ViewportFrame): boolean
+			return inSight(view, f)
+		end)
+		if not frame then
 			return
 		end
-		local frame = table.remove(outlineQueue, pick) :: ViewportFrame
 		if frame.Parent then
 			GolemViewOutline.fill(frame)
 		end

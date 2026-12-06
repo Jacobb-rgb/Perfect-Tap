@@ -1393,6 +1393,15 @@ What changed:
   window is open (the cards on screen first) and drop them when it closes; the egg panel drops its cached
   golems' outlines while it is closed. GolemGait.Decor holds the cartoon's slabs (no gear changes limb group,
   the upcoming sets' kinds included); the shine search gathers the parts once.
+- Follow-up after the landing (2026-12-06, branch fix/cartoon-golems-followup): the light rim's Slack 0.4 (within
+  (0.07 - 0.04) / 0.07: the navy line never notches through the light edge); the egg panel keeps its outlines
+  for OutlineKeep (30 s) after it closes (walking egg to egg builds none again); the culling has no tables in
+  its loops, a cone test as a cheap no, and an inner layer is skipped unseen when it can't fit the cap. The
+  specs check the copies' true shapes (balls, cylinders, wedges) from the camera, the navy layer within the
+  light one, the turning view's own culling, the inventory's queue and the egg panel's drop and restore.
+  Known and kept: a wedge's copy grows by the width each way, its slope tilting a little, so the sharpest tip
+  of a thin wing panel may stand a hair past its outline (grown as an offset triangle the tips shot out in long
+  spikes the approved look never had).
 - The classic textured look stays for the golden dragon statue (map unchanged, v86) and for the shop
   stickers' export (export_golem_stickers: PictureModels.build(name, { Toon = false })), so the uploaded
   sticker sheets draw exactly as before. The walk (GolemGait) moves HeadToon* with the head.

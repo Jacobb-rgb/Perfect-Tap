@@ -1635,6 +1635,14 @@ local function emptyView(card: Card)
 	card.Kind = nil
 end
 
+-- Drops the picture outlines of the controller's cached golem models while the panel stays
+-- closed; setLines puts them back on the cards it shows.
+function EggPanel.dropOutlines(models: { Model })
+	for _, model in models do
+		GolemViewOutline.remove(model)
+	end
+end
+
 --[[
 	A card's trash: "Off" (a dark round face), "Ask" (the first click:
 	"AUTO-DELETE?" over the picture, the face red; a second click turns it

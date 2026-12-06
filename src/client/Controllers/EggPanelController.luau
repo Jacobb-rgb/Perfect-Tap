@@ -118,7 +118,6 @@ local CapsuleConfig = require(Shared.Config.CapsuleConfig)
 local LobbyLayout = require(Shared.Config.LobbyLayout)
 local PromptConfig = require(Shared.Config.PromptConfig)
 local GolemBuilder = require(Shared.Builders.GolemBuilder)
-local GolemViewOutline = require(Shared.Builders.GolemViewOutline)
 local MenuPanels = require(script.Parent.Parent.Util.MenuPanels)
 local EggPanel = require(script.Parent.Parent.UI.EggPanel)
 local EggPrompt = require(script.Parent.Parent.UI.EggPrompt)
@@ -137,6 +136,9 @@ EggPanelController.Refresh = 0.5 -- seconds between two refreshes of the shown p
 EggPanelController.LuckySettle = 1 -- Auto waits this long after the panel's odds changed
 EggPanelController.FadeIn = 0.18
 EggPanelController.FadeOut = 0.15
+-- the cached golems' picture outlines (GolemViewOutline) are dropped only once the panel has stayed
+-- closed this long (walking from one egg to the next never builds them all again in one frame)
+EggPanelController.OutlineKeep = 30
 EggPanelController.PopFrom = 0.82 -- the pop-in's first scale (not with Reduce motion)
 EggPanelController.CountSeconds = 0.45 -- the price chip counting to a new price
 -- the gamepad's button that FOCUSES the panel (selects Open 1; the D-pad then walks to
@@ -191,6 +193,7 @@ local knownDirty = true -- a State push came: recount the golems the player has
 local autoEgg: string? = nil
 local pictures: { [string]: Picture } = {}
 local fade: NumberValue? = nil
+local closedAt: number? = nil -- when the panel last faded out (its outlines go OutlineKeep later)
 local fadeTween: Tween? = nil
 local popTween: Tween? = nil
 local loops: { Tween } = {} -- the panel's running loops (rays, glows, bobs, the ring)
@@ -1308,12 +1311,21 @@ local function fadeTo(target: number, seconds: number)
 		local r = refs
 		if state == Enum.PlaybackState.Completed and target >= 1 and r and current == nil then
 			r.Gui.Enabled = false
-			-- (the cached golems' outlines go while the panel is closed; setLines puts them back)
-			for _, cached in pictures do
-				if cached.Model then
-					GolemViewOutline.remove(cached.Model)
+			-- (the cached golems' outlines go once it has stayed closed OutlineKeep; setLines puts
+			-- them back)
+			local stamp = os.clock()
+			closedAt = stamp
+			task.delay(EggPanelController.OutlineKeep, function()
+				if closedAt == stamp and current == nil then
+					local models: { Model } = {}
+					for _, cached in pictures do
+						if cached.Model then
+							table.insert(models, cached.Model)
+						end
+					end
+					EggPanel.dropOutlines(models)
 				end
-			end
+			end)
 		end
 	end)
 	tween:Play()
@@ -1434,6 +1446,7 @@ local function show(id: string)
 		return
 	end
 	local r = ensurePanel()
+	closedAt = nil -- (shown again: its outlines stay)
 	local switching = r.Gui.Enabled and r.Gui.Adornee ~= spot.Anchor
 	layOut(r, id)
 	local l = r.Layout

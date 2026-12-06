@@ -46,14 +46,17 @@ GolemViewOutline.Later = "OutlineLater"
 -- its radius): the stickers' navy line, then a light rim round it (a die-cut sticker's edge), so
 -- the outline shows on the inventory's dark wells as on the bright cards
 -- Slack and Boxes: see silhouette below (the light rim's outer edge may be a touch coarser: the
--- navy line in front of it keeps the golem's exact shape)
+-- navy line in front of it keeps the golem's exact shape). An outer layer's Slack stays within
+-- (its Width - the inner one's) / its Width (here 0.43): what it leaves out never lets the inner
+-- layer's copy reach past its own, so the navy line never notches through the light edge.
 GolemViewOutline.Layers = {
 	{ Color = GolemBuilder.OutlineColor, Width = 0.04, Slack = 0.5, Boxes = false },
-	{ Color = Color3.fromRGB(244, 240, 255), Width = 0.07, Slack = 1, Boxes = true },
+	{ Color = Color3.fromRGB(244, 240, 255), Width = 0.07, Slack = 0.4, Boxes = true },
 } :: { { Color: Color3, Width: number, Slack: number, Boxes: boolean } }
 GolemViewOutline.SeeThrough = 0.2 -- parts more see-through than this make no outline
 -- an outline's parts at most (a HUGE golem's both layers would pass it: it keeps only the last,
--- the light rim, which shows on every background)
+-- the light rim, which shows on every background; the outer layers are worked out first and an
+-- inner one is skipped unseen when it can't fit: it never keeps fewer parts than the one outside it)
 GolemViewOutline.MaxParts = 240
 -- Only parts that can reach past the silhouette are copied (integrator review 2026-12-06: copying
 -- them all tripled a picture's parts): a part whose grown box lies inside a bigger block's grown box
@@ -64,15 +67,17 @@ GolemViewOutline.MinDepth = 2 -- the copy at least this far back (times the gole
 GolemViewOutline.Margin = 1.2 -- and this much further than the nearest of it needs
 
 -- The centre and radius of a model's parts (their boxes' corners).
+local SIGNS = { -1, 1 }
+
 local function bounds(model: Instance): (Vector3, number)
 	local lo = Vector3.new(math.huge, math.huge, math.huge)
 	local hi = -lo
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			local cf, h = d.CFrame, d.Size / 2
-			for _, sx in { -1, 1 } do
-				for _, sy in { -1, 1 } do
-					for _, sz in { -1, 1 } do
+			for _, sx in SIGNS do
+				for _, sy in SIGNS do
+					for _, sz in SIGNS do
 						local at = cf * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)
 						lo = Vector3.new(math.min(lo.X, at.X), math.min(lo.Y, at.Y), math.min(lo.Z, at.Z))
 						hi = Vector3.new(math.max(hi.X, at.X), math.max(hi.Y, at.Y), math.max(hi.Z, at.Z))
@@ -98,30 +103,63 @@ local function solidBox(p: BasePart): boolean
 end
 
 type Source = { Part: BasePart, Size: Vector3, Solid: boolean }
+-- a kept block that may cover others: its grown box, bounding radius, and (seen from an eye) the
+-- direction and cosine of its cone
+type Block = { CFrame: CFrame, Half: Vector3, Radius: number, Name: string, Dir: Vector3, Cos: number }
 
--- Does the ray from `eye` toward `at` (world) pass through the box `cf` x `half` (the slab test)?
-local function rayHits(cf: CFrame, half: Vector3, eye: Vector3, at: Vector3): boolean
-	local o = cf:PointToObjectSpace(eye)
-	local d = cf:VectorToObjectSpace(at - eye)
+-- Does the ray from the eye (`o`: in the box's frame) along `d` (the box's frame) pass through
+-- the box of half size `half`, in front of the eye (the slab test, unrolled)?
+local function rayHits(o: Vector3, d: Vector3, half: Vector3): boolean
 	local tmin, tmax = 0, math.huge
-	for _, axis in { "X", "Y", "Z" } do
-		local oa: number, da: number, ha: number = (o :: any)[axis], (d :: any)[axis], (half :: any)[axis]
-		if math.abs(da) < 1e-9 then
-			if math.abs(oa) > ha then
-				return false
-			end
-		else
-			local t1, t2 = (-ha - oa) / da, (ha - oa) / da
-			if t1 > t2 then
-				t1, t2 = t2, t1
-			end
-			tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
-			if tmin > tmax then
-				return false
+	if math.abs(d.X) < 1e-9 then
+		if math.abs(o.X) > half.X then
+			return false
+		end
+	else
+		local t1, t2 = (-half.X - o.X) / d.X, (half.X - o.X) / d.X
+		if t1 > t2 then
+			t1, t2 = t2, t1
+		end
+		tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
+		if tmin > tmax then
+			return false
+		end
+	end
+	if math.abs(d.Y) < 1e-9 then
+		if math.abs(o.Y) > half.Y then
+			return false
+		end
+	else
+		local t1, t2 = (-half.Y - o.Y) / d.Y, (half.Y - o.Y) / d.Y
+		if t1 > t2 then
+			t1, t2 = t2, t1
+		end
+		tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
+		if tmin > tmax then
+			return false
+		end
+	end
+	if math.abs(d.Z) < 1e-9 then
+		return math.abs(o.Z) <= half.Z
+	end
+	local t1, t2 = (-half.Z - o.Z) / d.Z, (half.Z - o.Z) / d.Z
+	if t1 > t2 then
+		t1, t2 = t2, t1
+	end
+	return math.max(tmin, t1) <= math.min(tmax, t2)
+end
+
+-- A box's 8 corners (`cf`, half size `h`), in the world.
+local function cornersOf(cf: CFrame, h: Vector3): { Vector3 }
+	local out = table.create(8)
+	for _, sx in SIGNS do
+		for _, sy in SIGNS do
+			for _, sz in SIGNS do
+				table.insert(out, cf * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z))
 			end
 		end
 	end
-	return true
+	return out
 end
 
 -- What a layer copies of `model` (copies grown by `width` that can show past the others, see
@@ -185,49 +223,60 @@ local function silhouette(model: Instance, width: number, slack: number, boxes: 
 	end)
 	local reach = width * (1 + slack)
 	local kept: { Source } = {}
-	local blocks: { { CFrame: CFrame, Half: Vector3, Radius: number, Name: string } } = {}
+	local blocks: { Block } = {}
 	for _, c in candidates do
 		local cf = c.Part.CFrame
 		local grown = c.Size / 2 + Vector3.one * width
 		local pr = grown.Magnitude
+		local toward = if eye then (cf.Position - eye).Unit else Vector3.zero
+		local points: { Vector3 }? = nil
 		local covered = false
 		for _, b in blocks do
-			-- (a quick no: its centre too far from the block's for its box to fit)
-			if b.Name ~= own[c] and (eye or (cf.Position - b.CFrame.Position).Magnitude + pr <= b.Radius * 1.75) then
-				local inside = true
-				for _, sx in { -1, 1 } do
-					for _, sy in { -1, 1 } do
-						for _, sz in { -1, 1 } do
-							local at = cf * Vector3.new(sx * grown.X, sy * grown.Y, sz * grown.Z)
-							if eye then
-								inside = rayHits(b.CFrame, b.Half, eye, at)
-							else
-								local q = b.CFrame:PointToObjectSpace(at)
-								inside = math.abs(q.X) <= b.Half.X and math.abs(q.Y) <= b.Half.Y and math.abs(q.Z) <= b.Half.Z
-							end
-							if not inside then
-								break
-							end
-						end
-						if not inside then
-							break
-						end
-					end
-					if not inside then
-						break
-					end
+			if b.Name == own[c] then
+				continue
+			end
+			-- (a quick no: seen from the eye, its centre outside the block's cone; else its centre too
+			-- far from the block's for its box to fit)
+			if eye then
+				if toward:Dot(b.Dir) < b.Cos then
+					continue
 				end
-				if inside then
-					covered = true
+			elseif (cf.Position - b.CFrame.Position).Magnitude + pr > b.Radius * 1.75 then
+				continue
+			end
+			local corners: { Vector3 } = points or cornersOf(cf, grown)
+			points = corners
+			local inside = true
+			local o = if eye then b.CFrame:PointToObjectSpace(eye) else Vector3.zero
+			for _, at in corners do
+				if eye then
+					inside = rayHits(o, b.CFrame:VectorToObjectSpace(at - eye), b.Half)
+				else
+					local q = b.CFrame:PointToObjectSpace(at)
+					inside = math.abs(q.X) <= b.Half.X and math.abs(q.Y) <= b.Half.Y and math.abs(q.Z) <= b.Half.Z
+				end
+				if not inside then
 					break
 				end
+			end
+			if inside then
+				covered = true
+				break
 			end
 		end
 		if not covered then
 			table.insert(kept, c)
 			if c.Solid then
 				local half = (covers[c] or c.Size) / 2 + Vector3.one * reach
-				table.insert(blocks, { CFrame = cf, Half = half, Radius = half.Magnitude, Name = c.Part.Name })
+				local radiusB = half.Magnitude
+				local dir, cos = Vector3.zero, -1
+				if eye then
+					local rel = cf.Position - eye
+					local dist = rel.Magnitude
+					dir = rel / math.max(dist, 1e-6)
+					cos = if radiusB < dist then math.cos(math.asin(radiusB / dist)) else -1
+				end
+				table.insert(blocks, { CFrame = cf, Half = half, Radius = radiusB, Name = c.Part.Name, Dir = dir, Cos = cos })
 			end
 		end
 	end
@@ -262,16 +311,25 @@ function GolemViewOutline.add(model: Model, camera: CFrame, parent: Instance?, t
 	local far = distance + radius -- (the farthest point in front so far, from the eye)
 	-- (a picture that turns its golem can't trust what hides what from one eye)
 	local from = if turning then nil else eye
+	-- (the outer layers first: an inner one is worked out only when it can still fit the cap)
+	local layers = GolemViewOutline.Layers
 	local sources: { { Source } } = {}
-	local total = 0
-	for i, layer in GolemViewOutline.Layers do
-		sources[i] = silhouette(model, radius * layer.Width, layer.Slack, layer.Boxes, from)
-		total += #sources[i]
-	end
-	local first = 1
-	while total > GolemViewOutline.MaxParts and first < #GolemViewOutline.Layers do
-		total -= #sources[first]
-		first += 1
+	local last = layers[#layers]
+	sources[#layers] = silhouette(model, radius * last.Width, last.Slack, last.Boxes, from)
+	local total = #sources[#layers]
+	local first = #layers
+	for i = #layers - 1, 1, -1 do
+		if total + #sources[i + 1] > GolemViewOutline.MaxParts then
+			break
+		end
+		local layer = layers[i]
+		local kept = silhouette(model, radius * layer.Width, layer.Slack, layer.Boxes, from)
+		if total + #kept > GolemViewOutline.MaxParts then
+			break
+		end
+		sources[i] = kept
+		total += #kept
+		first = i
 	end
 	for i, layer in GolemViewOutline.Layers do
 		if i < first then
@@ -302,6 +360,9 @@ function GolemViewOutline.add(model: Model, camera: CFrame, parent: Instance?, t
 				part.Reflectance = 0
 				part.Material = Enum.Material.Neon
 				part.Color = layer.Color
+				-- (every shape grows by the width each way; a wedge's slope tilts a little with it, so its
+				-- sharpest tip may stand a hair past its copy: grown as an offset triangle instead, a thin
+				-- wing panel's tips shot out in long spikes the approved look never had)
 				part.Size = (source.Size + Vector3.one * (2 * width)) * depth
 				part.CFrame = pushed(pivot, eye, depth) * CFrame.new(rel.Position * depth) * rel.Rotation
 				part.Parent = copy
@@ -314,6 +375,17 @@ function GolemViewOutline.add(model: Model, camera: CFrame, parent: Instance?, t
 	end
 	outline.Parent = parent or model
 	return outline
+end
+
+-- The next picture of a waiting queue to outline (taken out of it): the first one in sight, else
+-- the first (GolemController: the cards in the grid's window first).
+function GolemViewOutline.next(queue: { ViewportFrame }, inSight: (ViewportFrame) -> boolean): ViewportFrame?
+	for i, view in queue do
+		if inSight(view) then
+			return table.remove(queue, i)
+		end
+	end
+	return table.remove(queue, 1)
 end
 
 -- The cartoon golem in a picture (a ViewportFrame) that still waits for its outline, or nil.
