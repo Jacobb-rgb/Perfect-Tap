@@ -46,6 +46,9 @@ WorkerConfig.PassPerk = "WorkerSlots"
 -- the first one 250K, then up. Its length is the most golems a player can own.
 WorkerConfig.Prices = { 250e3, 4e6, 60e6, 900e6, 12e9, 150e9 } :: { number }
 WorkerConfig.MaxWorkers = #WorkerConfig.Prices
+-- the highest golem Id a save may hold (WorkerLogic.clean / reconcile). Fixed and well
+-- above MaxWorkers on purpose: a shorter price list must never delete golems players own.
+WorkerConfig.MaxRecordId = 32
 
 -- the sack per level: capacity (ores) and the price of buying that level (level 1
 -- comes with the golem). Owner 2026-11-30: keep these.
@@ -79,7 +82,7 @@ WorkerConfig.SackName = "Sack"
 WorkerConfig.Reasons = {
 	NoGolemSlots = "All your golem slots are used",
 	WorkerLimit = "All your golem slots are used",
-	MaxGolems = "You have every golem there is",
+	MaxGolems = "You have every golem there is", -- the shop: past the last price
 } :: { [string]: string }
 
 -- How many golems a player may own and place.

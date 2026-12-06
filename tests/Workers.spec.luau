@@ -101,7 +101,7 @@ return function(T, Loader)
 		data.MachineInventory[PAD] = 5
 		local price, top = EconomyConfig.techPrice(entry, data, 1)
 		T.eq(price, nil)
-		T.eq(top, "MaxOwned", "six is every golem there is")
+		T.eq(top, "MaxGolems", "six is every golem there is")
 		-- a client's State snapshot: Placed, not PlacedMachines (the shop card's price)
 		local state = { MachineInventory = { [PAD] = 1 }, Placed = { { Id = PAD, X = 0, Z = 0, R = 0 } } }
 		T.eq(EconomyConfig.techPrice(entry, state, 1), 60e6, "the client counts the same")
@@ -176,8 +176,8 @@ return function(T, Loader)
 		flood.MachineInventory[PAD] = 500
 		flood.PlacedMachines = { pad(0, 0) }
 		WorkerLogic.reconcile(flood)
-		T.eq(WorkerLogic.owned(flood), WorkerConfig.MaxWorkers)
-		T.eq(#flood.Workers.List, WorkerConfig.MaxWorkers)
+		T.eq(WorkerLogic.owned(flood), WorkerConfig.MaxRecordId)
+		T.eq(#flood.Workers.List, WorkerConfig.MaxRecordId)
 
 		-- running it again changes nothing
 		local before = deepCopy(twins)
@@ -186,6 +186,80 @@ return function(T, Loader)
 		for i, entry in twins.PlacedMachines do
 			T.eq(entry.C, before.PlacedMachines[i].C, "the links stay")
 		end
+	end)
+
+	T.test("Workers: records are repaired in place, renamed ores stay, a shorter price list loses no golem", function()
+		local OreData = Loader.requirePath("ReplicatedStorage.Shared.Config.OreData")
+		local data = fresh()
+		data.MachineInventory[PAD] = 2
+		WorkerLogic.reconcile(data)
+		local held = data.Workers.List[2]
+		held.Load["Raw|Coal||"] = 4
+		data.MachineInventory[PAD] = 3 -- a golem bought
+		WorkerLogic.reconcile(data)
+		T.truthy(data.Workers.List[2] == held, "a service's reference to a record stays the record")
+		T.eq(held.Load["Raw|Coal||"], 4)
+		-- an ore renamed after it went into a sack (OreData.Renamed) keeps its count under the new id
+		local old, new
+		for from, to in OreData.Renamed do
+			if OreData.ById[to] and not OreData.ById[from] then
+				old, new = from, to
+				break
+			end
+		end
+		if old then
+			held.Load[`Raw|{old}||`] = 3
+			WorkerLogic.reconcile(data)
+			T.eq(held.Load[`Raw|{new}||`], 3, `{old} is {new} now`)
+			T.eq(held.Load[`Raw|{old}||`], nil)
+		end
+		-- golem Ids past the price list (a shorter list one day) are kept
+		local many = fresh()
+		many.Workers.List = { WorkerLogic.newRecord(1), WorkerLogic.newRecord(9) }
+		many.MachineInventory[PAD] = 2
+		WorkerLogic.reconcile(many)
+		T.eq(ids(many), "1,9", "golem 9 stays")
+		T.truthy(WorkerConfig.MaxRecordId > WorkerConfig.MaxWorkers)
+	end)
+
+	T.test("Workers: a Golem Pad stays on the ground (no platform deck)", function()
+		T.falsy(Placement.fitsOnDeck(PAD))
+		local entries = { { Id = "Platform", X = 0, Z = 0, R = 0 } }
+		local ok, reason = Placement.validate(entries, PAD, 0, 0, 0, nil, nil, 1)
+		T.eq(ok, false)
+		T.eq(reason, "BadInput")
+	end)
+
+	T.test("Workers: the shop card: slots, BUY refused past the slots, MAX with every golem", function()
+		local TechShopView = Loader.requirePath("StarterPlayer.StarterPlayerScripts.Client.UI.TechShopView")
+		local function card(state: any): any
+			for _, c in TechShopView.cards(state, 1e15) do
+				if c.Item == PAD then
+					return c
+				end
+			end
+			return nil
+		end
+		local function stateWith(owned: number, slots: number): any
+			local s = fresh()
+			s.PlacedMachines = nil
+			s.Placed = {}
+			s.MachineInventory[PAD] = if owned > 0 then owned else nil
+			s.Build = { MachineSlots = 10, ConveyorSlots = 40, MachinesUsed = 0, ConveyorsUsed = 0, WorkerSlots = slots }
+			return s
+		end
+		local first = card(stateWith(0, 4))
+		T.truthy(first, "the golem card")
+		T.truthy(string.find(first.Detail, "Golem Slots: 0 / 4", 1, true) ~= nil, first.Detail)
+		T.truthy(first.Buys[1].CanBuy)
+		local full = card(stateWith(4, 4))
+		T.falsy(full.Buys[1].CanBuy, "no BUY past the slots")
+		T.eq(full.Buys[1].Reason, "NoGolemSlots")
+		T.eq(full.Buys[1].Price, 12e9, "the next (5th) golem's price still shows")
+		local top = card(stateWith(6, 6))
+		T.eq(top.Done, true)
+		T.eq(top.PriceText, "MAX")
+		T.eq(top.Buys[1].Text, "MAX")
 	end)
 
 	T.test("Workers: a pad placed or spawned gets its golem (linkPad)", function()
@@ -359,7 +433,7 @@ return function(T, Loader)
 			T.truthy(ShopService.buy(player, entry, 1, nil), "the pass's fifth")
 			T.truthy(ShopService.buy(player, entry, 1, nil), "and sixth")
 			local _, top = ShopService.buy(player, entry, 1, nil)
-			T.eq(top, "MaxOwned", "no seventh")
+			T.eq(top, "MaxGolems", "no seventh")
 			T.eq(#data.Workers.List, 6)
 			local _, many = ShopService.buy(player, entry, 3, nil)
 			T.eq(many, "BadCount")

@@ -133,7 +133,8 @@ end
 -- May `id` stand on a deck? (Anything but platforms and slopes.)
 function Placement.fitsOnDeck(id: string): boolean
 	local info = known(id)
-	return info ~= nil and info.Behaviour ~= "Platform" and info.Slope == nil
+	-- (a Golem Pad stays on the ground: its golem walks home onto it, WorkerConfig)
+	return info ~= nil and info.Behaviour ~= "Platform" and info.Behaviour ~= WorkerConfig.Behaviour and info.Slope == nil
 end
 
 -- The deck cell a Belt Lift's front / a Slide's back must be (raw numbers,

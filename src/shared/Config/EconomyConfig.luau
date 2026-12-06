@@ -138,6 +138,7 @@ EconomyConfig.TechShop = {
 		TooFar = "Go to the UPGRADES stall to buy",
 		AtMachine = "Upgrade it at the machine on your base",
 		NoGolemSlots = WorkerConfig.Reasons.NoGolemSlots, -- a Golem Worker past your golem slots
+		MaxGolems = WorkerConfig.Reasons.MaxGolems, -- every Golem Worker there is bought
 	} :: { [string]: string },
 }
 
@@ -232,7 +233,7 @@ function EconomyConfig.techPrice(entry: TechItem, data: { [string]: any }, count
 			end
 			local price = WorkerConfig.priceOf(WorkerLogic.owned(data))
 			if price == nil then
-				return nil, "MaxOwned"
+				return nil, "MaxGolems"
 			end
 			return price, nil
 		end
