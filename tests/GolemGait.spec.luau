@@ -625,4 +625,55 @@ return function(T, Loader)
 			error(err, 0)
 		end
 	end)
+
+	T.test("GolemGait: the cartoon look leaves every part of every golem in its limb group (upcoming sets too)", function()
+		local GolemConfig = Loader.requirePath("ReplicatedStorage.Shared.Config.GolemConfig")
+		local LimitedUpcoming = Loader.requirePath("ReplicatedStorage.Shared.Config.LimitedUpcoming")
+		local kinds: { string } = {}
+		for _, golem in GolemConfig.List do
+			table.insert(kinds, golem.Id)
+		end
+		for id in LimitedUpcoming.ById do
+			table.insert(kinds, id)
+		end
+		table.sort(kinds)
+		T.truthy(#kinds > #GolemConfig.List, "the upcoming sets' kinds too")
+		-- each part's limb group by name ("Body" when no limb moves it; names may repeat: sorted lists)
+		local function where(kind: string, toon: boolean): { [string]: string }
+			local model = GolemBuilder.build(kind, CFrame.new(5, 0, 3), { Welded = true, Size = FOLLOWER, Toon = toon })
+			local rig = Gait.classify(model)
+			local groups: { [string]: { string } } = {}
+			local moved: { [string]: { string } } = {}
+			for _, key in { "LegL", "LegR", "ArmL", "ArmR", "Head" } do
+				for _, part in rig[key].Parts do
+					moved[part.Name] = moved[part.Name] or {}
+					table.insert(moved[part.Name], key)
+				end
+			end
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") and not groups[d.Name] then
+					local list = moved[d.Name] or {}
+					table.sort(list)
+					groups[d.Name] = list
+				end
+			end
+			local out: { [string]: string } = {}
+			for name, list in groups do
+				out[name] = if #list > 0 then table.concat(list, ",") else "Body"
+			end
+			return out
+		end
+		local changed = 0
+		for _, kind in kinds do
+			local classic = where(kind, false)
+			local toon = where(kind, true)
+			for name, group in classic do
+				if toon[name] ~= group then
+					changed += 1
+					T.eq(toon[name], group, `{kind} {name}: the same limb group in the cartoon look`)
+				end
+			end
+		end
+		T.eq(changed, 0, "no part changes its limb group")
+	end)
 end

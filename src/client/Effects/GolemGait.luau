@@ -117,7 +117,18 @@ GolemGait.Touch = 0.04 -- golem units: parts this close count as welded (touchin
 GolemGait.Firm = 0.25 -- parts sharing this much of their volume are firmly welded
 -- named parts of every golem that gear never hangs on (exact names): the shoulder boulder and crystal
 -- reach into the head and the shoulders, the aura disc lies under the feet
-GolemGait.Decor = { Boulder = true, Crystal = true, Aura = true } :: { [string]: boolean }
+-- (and the cartoon look's slabs, GolemBuilder.toon: they go with the head or the torso, but gear
+-- that touches them keeps the group it had without them)
+GolemGait.Decor = {
+	Boulder = true,
+	Crystal = true,
+	Aura = true,
+	HeadToonLid = true,
+	HeadToonSeam = true,
+	HeadToonShine = true,
+	BodyToonSeam = true,
+	BodyToonStreak = true,
+} :: { [string]: boolean }
 
 local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)

@@ -1384,7 +1384,15 @@ What changed:
   adds it to every cartoon golem's picture (the inventory's cards and equipped slots, any Pop.model golem),
   EggPanel to its cards (once per cached model), GolemController's turning detail view keeps it beside the
   golem and turns it along (follow). Static pictures are drawn once and kept as textures; the detail view is
-  the one live picture (about 3x its golem's parts).
+  the one live picture.
+- Integrator review fixes (2026-12-06, branch fix/cartoon-golems-review): an outline copies only what can
+  show past the silhouette (a part inside a bigger block's grown box, or hidden behind one from the
+  picture's camera, is left out; the cartoon's own slabs always; the light rim copies a rounded block as one
+  box): about the golem's own parts instead of twice them, at most GolemViewOutline.MaxParts (240: a HUGE
+  golem keeps only the light rim). The inventory's card and slot pictures get theirs a few a frame while the
+  window is open (the cards on screen first) and drop them when it closes; the egg panel drops its cached
+  golems' outlines while it is closed. GolemGait.Decor holds the cartoon's slabs (no gear changes limb group,
+  the upcoming sets' kinds included); the shine search gathers the parts once.
 - The classic textured look stays for the golden dragon statue (map unchanged, v86) and for the shop
   stickers' export (export_golem_stickers: PictureModels.build(name, { Toon = false })), so the uploaded
   sticker sheets draw exactly as before. The walk (GolemGait) moves HeadToon* with the head.
@@ -1402,7 +1410,8 @@ What to test in Studio:
    with them, nothing stays on the screen.
 4. Golem inventory: every card, the 3 equipped slots and the big turning golem have a navy outline with a
    light edge round it, lined up with the golem (no gap, no offset, also while the big one turns); a Mythic's
-   aura disc has none. The egg panel's golem cards the same (black silhouettes for undiscovered golems stay
+   aura disc has none. Open it with 60 golems on a phone: no hitch, the outlines appear on the visible cards
+   within a moment, the rest as you scroll; close and open again: the same. The egg panel's golem cards the same (black silhouettes for undiscovered golems stay
    black). Scroll the 60-golem inventory on a phone: smooth. The shop's drawn stickers look exactly as before.
 5. The shopkeeper golems in town: cartoon look and outlined; the golden dragon statue on the plaza
    unchanged.

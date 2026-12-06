@@ -47,6 +47,7 @@ local StatConfig = require(Shared.Config.StatConfig)
 local Theme = require(Shared.Config.UITheme)
 local PopTheme = require(Shared.Config.PopTheme)
 local PictureModels = require(Shared.Builders.PictureModels)
+local GolemViewOutline = require(Shared.Builders.GolemViewOutline)
 local UIKit = require(script.Parent.UIKit)
 local Pop = require(script.Parent.Pop)
 local TouchControls = require(script.Parent.Parent.Util.TouchControls)
@@ -956,6 +957,8 @@ function GolemView.picture(parent: Instance, kind: string, size: number, props: 
 	if GolemConfig.ById[kind] then
 		local model, from = PictureModels.build("golem_" .. kind)
 		if model then
+			-- (its outline comes later, a few a frame: GolemController's outline queue)
+			model:SetAttribute(GolemViewOutline.Later, true)
 			return Pop.model(parent, "golem_" .. kind, size, model, props, from)
 		end
 	end

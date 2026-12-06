@@ -1653,8 +1653,9 @@ function Pop.show(view: ViewportFrame, model: Model, from: Vector3?)
 	local at = center + dir * (radius / math.sin(math.rad(15)) * 0.95)
 	camera.CFrame = CFrame.lookAt(at, center)
 	camera.Parent = view
-	if model:GetAttribute("Toon") == true then
-		-- the cartoon golems' navy outline (a Highlight draws nothing in a ViewportFrame)
+	if model:GetAttribute("Toon") == true and model:GetAttribute(GolemViewOutline.Later) ~= true then
+		-- the cartoon golems' navy outline (a Highlight draws nothing in a ViewportFrame; the
+		-- inventory's come later, a few a frame: GolemViewOutline.Later)
 		GolemViewOutline.add(model, camera.CFrame)
 	end
 	pcall(function()

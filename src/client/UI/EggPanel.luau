@@ -1694,14 +1694,15 @@ function EggPanel.setLines(refs: Refs, lines: { Line }, modelFor: ModelFor?)
 					model.Parent = card.View
 					local at = center + FROM * (radius / math.sin(math.rad(15)) * 0.95)
 					card.Camera.CFrame = CFrame.lookAt(at, center)
-					-- the cartoon golems' navy outline, once per cached model (every card's
-					-- camera frames it the same)
-					if model:GetAttribute("Toon") == true and not model:FindFirstChild(GolemViewOutline.Name) then
-						GolemViewOutline.add(model, card.Camera.CFrame)
-					end
 				end
 			end
 			card.Kind = line.Golem
+		end
+		-- the cartoon golems' outline (every card's camera frames a cached model the same; the
+		-- controller drops the outlines while the panel is closed: they come back here)
+		local shown = GolemViewOutline.waiting(card.View)
+		if shown then
+			GolemViewOutline.add(shown, card.Camera.CFrame)
 		end
 	end
 end

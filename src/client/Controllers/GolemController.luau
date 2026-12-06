@@ -130,6 +130,10 @@ local tickConnection: RBXScriptConnection? = nil
 local others: { Panel }? = nil
 local viewModel: Model? = nil
 local viewOutline: Model? = nil -- its navy outline (GolemViewOutline), turned with it
+-- the card and slot pictures still waiting for their outline: built a few a frame while the window
+-- is open (the cards on screen first), dropped when it closes (integrator review 2026-12-06)
+local outlineQueue: { ViewportFrame } = {}
+GolemController.OutlinesPerFrame = 2
 local viewKind: string? = nil
 local menuButton: TextButton? = nil
 local deleteSent: { number }? = nil -- the ids of the Delete waiting for its answer
@@ -314,7 +318,7 @@ local function showModel(view: GolemView.Refs, card: GolemView.Card?)
 	cam.CFrame = GolemFit.view(height, GolemFit.radius(model, CFrame.new()), aspect)
 	-- the cartoon look's navy outline (a Highlight draws nothing in a ViewportFrame): a sibling,
 	-- turned with the golem (watch)
-	viewOutline = GolemViewOutline.add(model, cam.CFrame, view.Viewport)
+	viewOutline = GolemViewOutline.add(model, cam.CFrame, view.Viewport, true)
 end
 
 local onCard: (id: number) -> () -- (defined below)
@@ -326,6 +330,67 @@ local function hookCards(view: GolemView.Refs)
 			c.Button.Activated:Connect(function()
 				onCard(id)
 			end)
+		end
+	end
+end
+
+-- The golem pictures of the inventory: the cards', then the equipped slots'.
+local function pictures(view: GolemView.Refs): { ViewportFrame }
+	local out: { ViewportFrame } = {}
+	local function add(holder: Instance)
+		local picture = holder:FindFirstChild("Picture", true)
+		local frame = if picture then picture:FindFirstChildOfClass("ViewportFrame") else nil
+		if frame then
+			table.insert(out, frame)
+		end
+	end
+	for _, card in view.Cards do
+		add(card.Portrait)
+	end
+	for _, slot in view.Slots do
+		add(slot.Holder)
+	end
+	return out
+end
+
+local function queueOutlines(view: GolemView.Refs)
+	table.clear(outlineQueue)
+	for _, frame in pictures(view) do
+		if GolemViewOutline.waiting(frame) then
+			table.insert(outlineQueue, frame)
+		end
+	end
+end
+
+-- Is a picture in sight (inside the grid's visible window, or not in the grid)?
+local function inSight(view: GolemView.Refs, frame: ViewportFrame): boolean
+	if not frame:IsDescendantOf(view.Grid) then
+		return true
+	end
+	local a, s = frame.AbsolutePosition, frame.AbsoluteSize
+	local g, gs = view.Grid.AbsolutePosition, view.Grid.AbsoluteSize
+	return a.X + s.X > g.X and a.X < g.X + gs.X and a.Y + s.Y > g.Y and a.Y < g.Y + gs.Y
+end
+
+-- A few waiting pictures get their outline (the ones on screen first).
+local function fillOutlines(view: GolemView.Refs)
+	for _ = 1, GolemController.OutlinesPerFrame do
+		local pick = 0
+		for i, frame in outlineQueue do
+			if pick == 0 then
+				pick = i
+			end
+			if inSight(view, frame) then
+				pick = i
+				break
+			end
+		end
+		if pick == 0 then
+			return
+		end
+		local frame = table.remove(outlineQueue, pick) :: ViewportFrame
+		if frame.Parent then
+			GolemViewOutline.fill(frame)
 		end
 	end
 end
@@ -363,6 +428,7 @@ local function refresh()
 	updateHint(view)
 	hookCards(view)
 	keepSelection(view)
+	queueOutlines(view)
 end
 
 local function freePending()
@@ -518,6 +584,9 @@ function GolemController.close()
 		end
 		GolemView.hideConfirm(view)
 		view.Gui.Enabled = false
+		-- (the pictures' outlines go with the window: built again, a few a frame, when it opens)
+		table.clear(outlineQueue)
+		GolemViewOutline.clear(pictures(view))
 	end
 	PromptController.setSuppressed("Golems", false)
 end
@@ -662,6 +731,9 @@ local function watch(view: GolemView.Refs)
 	local spin = 0
 	tickConnection = RunService.Heartbeat:Connect(function(dt: number)
 		spin += dt
+		if #outlineQueue > 0 then
+			fillOutlines(view)
+		end
 		local model = viewModel
 		if model and model.Parent then
 			-- (the pivot is the Body: RootHeight above the feet)

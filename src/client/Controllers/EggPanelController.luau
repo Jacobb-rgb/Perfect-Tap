@@ -118,6 +118,7 @@ local CapsuleConfig = require(Shared.Config.CapsuleConfig)
 local LobbyLayout = require(Shared.Config.LobbyLayout)
 local PromptConfig = require(Shared.Config.PromptConfig)
 local GolemBuilder = require(Shared.Builders.GolemBuilder)
+local GolemViewOutline = require(Shared.Builders.GolemViewOutline)
 local MenuPanels = require(script.Parent.Parent.Util.MenuPanels)
 local EggPanel = require(script.Parent.Parent.UI.EggPanel)
 local EggPrompt = require(script.Parent.Parent.UI.EggPrompt)
@@ -1307,6 +1308,12 @@ local function fadeTo(target: number, seconds: number)
 		local r = refs
 		if state == Enum.PlaybackState.Completed and target >= 1 and r and current == nil then
 			r.Gui.Enabled = false
+			-- (the cached golems' outlines go while the panel is closed; setLines puts them back)
+			for _, cached in pictures do
+				if cached.Model then
+					GolemViewOutline.remove(cached.Model)
+				end
+			end
 		end
 	end)
 	tween:Play()

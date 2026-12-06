@@ -701,8 +701,9 @@ end
 	    breastplate (the stickers' streaks on the big metal fronts)
 	At most ToonParts parts (the builder keeps them free); a piece with no
 	room or no place is left out. The names start with Head or Body: the
-	walk (GolemGait) moves them with the head or the torso. The bold navy
-	outline round the silhouette is no part: GolemBuilder.outline.
+	walk (GolemGait) moves them with the head or the torso (never as anchors
+	for gear: GolemGait.Decor). The bold navy outline round the silhouette is
+	no part: GolemBuilder.outline (GolemViewOutline in the 3D pictures).
 ]]
 GolemBuilder.ToonLid = 0.06 -- the lid's thickness (unscaled)
 GolemBuilder.ToonLidLight = 0.45 -- how far the lid's colour goes toward white
@@ -730,12 +731,13 @@ local function block(model: Instance, name: string): (Part?, Vector3, number)
 	return p, size, r
 end
 
--- Does a box (`cf`, `size`) overlap any part of `model` but those named in `except` (their
--- boxes, in the box's frame)? (By name: the Lune tests' Instances are no stable table keys.)
-local function blocked(model: Instance, cf: CFrame, size: Vector3, except: { [string]: boolean }): boolean
+-- Does a box (`cf`, `size`) overlap any of `solids` (the golem's parts that show, gathered once)
+-- but those named in `except` (their boxes, in the box's frame)? (By name: the Lune tests'
+-- Instances are no stable table keys.)
+local function blocked(solids: { BasePart }, cf: CFrame, size: Vector3, except: { [string]: boolean }): boolean
 	local half = size / 2
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and not except[d.Name] and d.Transparency < 0.9 then
+	for _, d in solids do
+		if not except[d.Name] then
 			local rel = cf:ToObjectSpace(d.CFrame)
 			local h = d.Size / 2
 			local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = rel:GetComponents()
@@ -775,13 +777,23 @@ function GolemBuilder.toon(model: Model, s: number)
 	-- the breastplate's own material decides its streak (gold and silver only)
 	local plate = model:FindFirstChild("Breastplate")
 	local metalPlate = plate ~= nil and plate:IsA("Part") and plate.Shape == Enum.PartType.Block and METALS[plate.Material.Name] == true
+	-- (the parts that show, gathered once for the glint's and the streak's spot search; the
+	-- cartoon's own parts join as they are made)
+	local solids: { BasePart } = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			if d.Material ~= Enum.Material.Neon then
 				d.Material = Enum.Material.SmoothPlastic
 			end
 			d.Reflectance = 0
+			if d.Transparency < 0.9 then
+				table.insert(solids, d)
+			end
 		end
+	end
+	local function made(p: BasePart): BasePart
+		table.insert(solids, p)
+		return p
 	end
 	local room = GolemBuilder.ToonParts
 	-- the head, or the helm over it
@@ -826,12 +838,14 @@ function GolemBuilder.toon(model: Model, s: number)
 		local lidSize = Vector3.new(capSize.X - 2 * inset, lid, capSize.Z - 2 * inset)
 		if room > 0 and lidSize.X > 0.1 * s and lidSize.Z > 0.1 * s then
 			room -= 1
-			part(
-				model,
-				"HeadToonLid",
-				capCf * CFrame.new(0, -lid / 2 + 0.02 * s, 0),
-				lidSize,
-				lighter(capped.Color, GolemBuilder.ToonLidLight)
+			made(
+				part(
+					model,
+					"HeadToonLid",
+					capCf * CFrame.new(0, -lid / 2 + 0.02 * s, 0),
+					lidSize,
+					lighter(capped.Color, GolemBuilder.ToonLidLight)
+				)
 			)
 		end
 		-- the seam: under the head (or the helm, the lower of them), a little wider
@@ -846,12 +860,14 @@ function GolemBuilder.toon(model: Model, s: number)
 		end
 		if room > 0 then
 			room -= 1
-			part(
-				model,
-				"HeadToonSeam",
-				cf * CFrame.new(0, bottomY + seam / 2 - 0.01 * s, 0),
-				Vector3.new(seamX + 2 * out, seam, seamZ + 2 * out),
-				GolemBuilder.OutlineColor
+			made(
+				part(
+					model,
+					"HeadToonSeam",
+					cf * CFrame.new(0, bottomY + seam / 2 - 0.01 * s, 0),
+					Vector3.new(seamX + 2 * out, seam, seamZ + 2 * out),
+					GolemBuilder.OutlineColor
+				)
 			)
 		end
 		-- the glint: high on the front of the head (or of the cap over it), on the viewer's
@@ -892,16 +908,18 @@ function GolemBuilder.toon(model: Model, s: number)
 			if
 				x - box.X / 2 > 0
 				and y - box.Y / 2 > -own.Y / 2
-				and not blocked(model, at, box + Vector3.new(0.02, 0.02, 0) * s, except)
+				and not blocked(solids, at, box + Vector3.new(0.02, 0.02, 0) * s, except)
 			then
 				room -= 1
-				part(
-					model,
-					"HeadToonShine",
-					at * CFrame.Angles(0, 0, angle),
-					Vector3.new(shine.X, long, 0.03 * s),
-					WHITE,
-					Enum.Material.Neon
+				made(
+					part(
+						model,
+						"HeadToonShine",
+						at * CFrame.Angles(0, 0, angle),
+						Vector3.new(shine.X, long, 0.03 * s),
+						WHITE,
+						Enum.Material.Neon
+					)
 				)
 				break
 			end
@@ -913,12 +931,14 @@ function GolemBuilder.toon(model: Model, s: number)
 		room -= 1
 		local seam = GolemBuilder.ToonSeam * s
 		local out = GolemBuilder.ToonSeamOut * s
-		part(
-			model,
-			"BodyToonSeam",
-			body.CFrame * CFrame.new(0, -bodySize.Y / 2 + seam / 2 - 0.01 * s, 0),
-			Vector3.new(bodySize.X + 2 * out, seam, bodySize.Z + 2 * out),
-			GolemBuilder.OutlineColor
+		made(
+			part(
+				model,
+				"BodyToonSeam",
+				body.CFrame * CFrame.new(0, -bodySize.Y / 2 + seam / 2 - 0.01 * s, 0),
+				Vector3.new(bodySize.X + 2 * out, seam, bodySize.Z + 2 * out),
+				GolemBuilder.OutlineColor
+			)
 		)
 	end
 	-- the streak: across a gold or silver breastplate's upper corner (the viewer's left),
@@ -937,9 +957,17 @@ function GolemBuilder.toon(model: Model, s: number)
 			local box = turnedBox(w, len, angle, 0.03 * s)
 			local x = ps.X / 2 - box.X / 2 - k[2] * s
 			local at = plate.CFrame * CFrame.new(x, ps.Y / 2 - box.Y / 2 - k[3] * s, -ps.Z / 2 - 0.01 * s)
-			if x - box.X / 2 > 0 and not blocked(model, at, box, except) then
+			if x - box.X / 2 > 0 and not blocked(solids, at, box, except) then
 				room -= 1
-				part(model, "BodyToonStreak", at * CFrame.Angles(0, 0, angle), Vector3.new(w, len, 0.03 * s), lighter(plate.Color, 0.85))
+				made(
+					part(
+						model,
+						"BodyToonStreak",
+						at * CFrame.Angles(0, 0, angle),
+						Vector3.new(w, len, 0.03 * s),
+						lighter(plate.Color, 0.85)
+					)
+				)
 				break
 			end
 		end
@@ -949,10 +977,13 @@ end
 --[[
 	The cartoon look's bold navy outline: a Highlight (outline only, hidden
 	behind walls) over `adornee` and everything in it. ONE per container of
-	golems (the followers' folder, the shopkeepers', the hatch stage): Roblox
-	draws at most 31 Highlights at a time, the game's own included. The
-	client puts it in the world; Highlights draw nothing in a ViewportFrame
-	(the 3D pictures keep the flat colours, shines and seams).
+	golems (the followers' folder, the shopkeepers'): Roblox draws at most 31
+	Highlights at a time, the game's own included. The hatch stage puts one
+	on each golem it shows (at most CapsuleView.StageTags = 10 at once, only
+	while an opening plays: each fades with its golem, and the stage's holder
+	keeps the eggs, which have no outline). The client puts it in the world;
+	Highlights draw nothing in a ViewportFrame (the 3D pictures' outline is
+	parts: GolemViewOutline).
 ]]
 function GolemBuilder.outline(adornee: Instance): Highlight
 	local h = Instance.new("Highlight")
