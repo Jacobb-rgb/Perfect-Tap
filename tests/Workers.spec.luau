@@ -448,7 +448,7 @@ return function(T, Loader)
 		local entry = Placement.commitPlace(data, PAD, 0, 0, 0, Placement.limits(0, false, 4))
 		withFakes(data, function(player, counter)
 			local model = Instance.new("Model")
-			local machine: any = { Model = model, Id = PAD, Owner = player, Entry = entry, Removed = false }
+			local machine: any = { Model = model, Id = PAD, Owner = player, Entry = entry, Removed = false, PlotId = 1 }
 			local record = data.Workers.List[1]
 			record.Load["Raw|Coal||"] = 5
 			WorkerService._test.spawned(machine)

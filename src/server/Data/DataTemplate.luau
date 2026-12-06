@@ -144,6 +144,7 @@ local DataTemplate = {
 		BlastersPaid = 0, -- blaster levels bought with Robux (VaultService.grantNext "Robux")
 		BlasterCredit = 0, -- Robux of off-band blaster receipts not yet spent on start lifts (VaultService.spendCredit)
 		SecretsFound = 0, -- SECRET ores cleaned, duplicates too (SecretService.found)
+		WorkerOres = 0, -- ores the Golem Workers brought into the Ore Pen (WorkerService; not OresMined: no AFK quests)
 	},
 	-- the player LEVEL (LevelConfig, LevelService): never reset by a rebirth. Xp = towards
 	-- the next level, Seen = { [counter id] = the value at the last look }, Ready = false on a

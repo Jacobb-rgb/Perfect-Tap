@@ -206,12 +206,6 @@ elseif sceneName == "shopkeeper_golems" then -- candidate golems for the shops, 
 		table.insert(kinds, process.args[i])
 	end
 	require("./lib/shopkeeper_preview").buildGolemLineup(Loader, workspace, kinds)
-elseif sceneName == "golem_cartoon" or sceneName == "golem_classic" then -- the golems' cartoon 3D look (or the classic one) in a row, args: kinds (tools/lune/lib/golem_cartoon_preview.luau)
-	local kinds = {}
-	for i = 2, #process.args do
-		table.insert(kinds, process.args[i])
-	end
-	require("./lib/golem_cartoon_preview").build(Loader, workspace, sceneName == "golem_cartoon", kinds)
 elseif sceneName == "meshy_gallery" then -- every uploaded-mesh template in rows (tools/lune/lib/meshy_gallery.luau; MESHY=1)
 	require("./lib/meshy_gallery").build(Loader, workspace)
 elseif sceneName == "style" then
@@ -223,6 +217,12 @@ elseif sceneName == "lobby_blockout" then
 	require("./lib/lobby_blockout").build(Loader, workspace)
 elseif sceneName == "machines" then
 	require("./lib/machines_gallery").build(Loader, workspace) -- every machine on a plot pad (Kenney Factory Kit style)
+elseif sceneName == "golem_workers_game" then -- the world + Golem Pads, golems walking and drilling, the window (tools/lune/lib/golem_workers_game.luau)
+	WorldBuilder.build(workspace)
+	require("./lib/golem_workers_game").buildWorld(Loader, workspace)
+	for name, guis in require("./lib/golem_workers_game").build(Loader) do
+		uiExports[name] = guis
+	end
 elseif sceneName == "golem_workers" then -- Golem Pads with their golems, sacks empty / half / full (tools/lune/lib/golem_workers_preview.luau)
 	require("./lib/golem_workers_preview").build(Loader, workspace)
 elseif sceneName == "furnace_tiers" then -- the one Furnace at its four tiers (tools/lune/lib/furnace_tiers.luau)

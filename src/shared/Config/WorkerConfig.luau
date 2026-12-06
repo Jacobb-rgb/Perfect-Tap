@@ -60,9 +60,45 @@ WorkerConfig.Sacks = {
 	{ Capacity = 200, Price = 250e6 },
 } :: { Sack }
 
--- the golem's walk (studs / second) and the seconds one ore takes to drill (Phase 4)
+-- the golem's walk (studs / second: the client's pace where a route allows it) and the
+-- seconds one ore takes to drill
 WorkerConfig.WalkSpeed = 12
 WorkerConfig.DrillSeconds = 5
+
+--[[
+	The mines a golem works in: MineFloors' floors by Id. WalkSeconds is the
+	one way trip from home to its deposit (the same for every plot, so the
+	server needs no positions and offline time is exact; each client paces
+	its golem along the real route to fit it). Floors 4-6 are reached by the
+	elevator from the quarry's stop (Ride = true: the golem rides down).
+	Anchors are the floor-local Entrance / Gate / Elevator points of the
+	owner's dioramas (World/Mine/DioramaData, tests/Workers.spec checks they
+	match), the golems' own deposits sit DepositDepth studs past the Gate
+	(toward the floor's back), DepositRadius round it.
+]]
+export type Mine = {
+	Id: string,
+	WalkSeconds: number,
+	Ride: boolean,
+	Entrance: Vector3,
+	Gate: Vector3,
+	Elevator: Vector3,
+}
+WorkerConfig.Mines = {
+	{ Id = "Quarry", WalkSeconds = 30, Ride = false, Entrance = Vector3.new(0, -0.14, 46), Gate = Vector3.new(-20, -0.15, 10), Elevator = Vector3.new(-15, 0.17, 52) },
+	{ Id = "EmberCaves", WalkSeconds = 40, Ride = false, Entrance = Vector3.new(0, 0.11, 50), Gate = Vector3.new(0, 0.2, 44), Elevator = Vector3.new(-20.79, 0.14, 47.67) },
+	{ Id = "DeepHollow", WalkSeconds = 52, Ride = false, Entrance = Vector3.new(0, 2.3, 46), Gate = Vector3.new(0, 2.22, 49), Elevator = Vector3.new(-30.25, 2.46, 46.99) },
+	{ Id = "SunkenPalace", WalkSeconds = 36, Ride = true, Entrance = Vector3.new(0, 0.94, 46), Gate = Vector3.new(0, 0.11, 38), Elevator = Vector3.new(-27.75, 0.75, 32.07) },
+	{ Id = "StormglassRift", WalkSeconds = 38, Ride = true, Entrance = Vector3.new(0, 0.75, 52), Gate = Vector3.new(0, 0.74, 42), Elevator = Vector3.new(-31.75, 0.31, 31) },
+	{ Id = "HeartstoneCore", WalkSeconds = 40, Ride = true, Entrance = Vector3.new(0, 0.08, 61), Gate = Vector3.new(0, -0.06, 47), Elevator = Vector3.new(-3.23, 0.24, 56) },
+} :: { Mine }
+WorkerConfig.MineById = {} :: { [string]: Mine }
+for _, mine in WorkerConfig.Mines do
+	WorkerConfig.MineById[mine.Id] = mine
+end
+WorkerConfig.DepositDepth = 12
+WorkerConfig.DepositRadius = 7
+WorkerConfig.DepositSpots = 12 -- spots round a floor's deposit centre (golems spread out)
 
 export type State = "Idle" | "ToMine" | "Mining" | "Returning" | "Waiting"
 WorkerConfig.States = {
@@ -83,7 +119,24 @@ WorkerConfig.Reasons = {
 	NoGolemSlots = "All your golem slots are used",
 	WorkerLimit = "All your golem slots are used",
 	MaxGolems = "You have every golem there is", -- the shop: past the last price
+	-- WorkerAction answers (WorkerService)
+	BadGolem = "That golem isn't yours",
+	NoPad = "Place its Golem Pad on your plot first",
+	NoMine = "Pick a mine for it first",
+	MineLocked = "You haven't unlocked that mine yet",
+	Busy = "It is out working",
+	NotHome = "Wait until it is home",
+	SackFull = "Its sack is full: collect the ore first",
+	Empty = "Its sack is empty",
+	PenFull = "Your Ore Pen is full",
+	NoCoins = "Not enough coins",
+	MaxSack = "Its sack is already the biggest",
+	Stale = "Try again",
+	NoSlot = "Only your golem slots can work: this one rests",
 } :: { [string]: string }
+
+-- the WorkerAction ops (WorkerService)
+WorkerConfig.Ops = { "SetFloor", "Send", "Recall", "Collect", "UpgradeSack" }
 
 -- How many golems a player may own and place.
 function WorkerConfig.slots(hasPass: boolean): number
@@ -110,6 +163,18 @@ end
 -- "Golem Slots: 3 / 4"
 function WorkerConfig.slotsText(owned: number, slots: number): string
 	return `Golem Slots: {owned} / {slots}`
+end
+
+-- The price of the next sack level after `level`, or nil at the top.
+function WorkerConfig.sackPrice(level: any): number?
+	local next = WorkerConfig.Sacks[WorkerConfig.sackLevel(level) + 1]
+	return if next then next.Price else nil
+end
+
+-- The one way walk of a trip to `floorId` (0 for a floor no golem works in).
+function WorkerConfig.walkSeconds(floorId: any): number
+	local mine = if type(floorId) == "string" then WorkerConfig.MineById[floorId] else nil
+	return if mine then mine.WalkSeconds else 0
 end
 
 return WorkerConfig

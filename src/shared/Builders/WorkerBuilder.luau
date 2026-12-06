@@ -200,6 +200,52 @@ function WorkerBuilder.setFill(model: Model, fill: number)
 	end
 end
 
+--[[
+	A golem's own deposit in a mine (the concept: a grey rock with glowing
+	yellow cracks): built on each client where its golem drills, at the
+	local origin on the ground. setDeposit(model, glow 0..1) brightens the
+	cracks as a drill cycle goes on.
+]]
+WorkerBuilder.DepositMaxParts = 14
+function WorkerBuilder.deposit(): Model
+	local model = Instance.new("Model")
+	model.Name = "GolemDeposit"
+	local rock = rgb(120, 122, 130)
+	local dark = rgb(96, 98, 106)
+	local core = part(model, "Core", Vector3.new(3.2, 2.4, 3.0), CFrame.new(0, 1.15, 0) * CFrame.Angles(0, math.rad(20), 0), rock, Enum.Material.Slate)
+	model.PrimaryPart = core
+	part(model, "Chunk", Vector3.new(2.2, 1.8, 2.0), CFrame.new(1.1, 0.9, 0.7) * CFrame.Angles(math.rad(12), math.rad(-25), math.rad(8)), dark, Enum.Material.Slate)
+	part(model, "Chunk", Vector3.new(2.0, 1.6, 2.2), CFrame.new(-1.1, 0.8, -0.5) * CFrame.Angles(math.rad(-10), math.rad(35), math.rad(-6)), rock, Enum.Material.Slate)
+	part(model, "Cap", Vector3.new(1.8, 0.9, 1.6), CFrame.new(-0.2, 2.55, 0.1) * CFrame.Angles(0, math.rad(50), math.rad(6)), dark, Enum.Material.Slate)
+	-- the glowing cracks over its face
+	local cracks: { { Size: Vector3, At: CFrame } } = {
+		{ Size = Vector3.new(0.14, 1.6, 0.08), At = CFrame.new(0.3, 1.3, -1.52) * CFrame.Angles(0, 0, math.rad(20)) },
+		{ Size = Vector3.new(0.14, 1.1, 0.08), At = CFrame.new(-0.5, 1.6, -1.52) * CFrame.Angles(0, 0, math.rad(-35)) },
+		{ Size = Vector3.new(1.2, 0.14, 0.08), At = CFrame.new(0.1, 2.1, -1.5) * CFrame.Angles(0, 0, math.rad(8)) },
+		{ Size = Vector3.new(0.14, 1.2, 0.08), At = CFrame.new(1.62, 1.1, -0.3) * CFrame.Angles(0, math.rad(90), math.rad(-25)) },
+		{ Size = Vector3.new(0.14, 1.0, 0.08), At = CFrame.new(-1.62, 1.0, 0.2) * CFrame.Angles(0, math.rad(90), math.rad(30)) },
+	}
+	for _, crack in cracks do
+		local glowPart = part(model, "Crack", crack.Size, crack.At, rgb(255, 200, 70), Enum.Material.Neon)
+		glowPart.CastShadow = false
+	end
+	moss(model, "RockMoss", Vector3.new(1.4, 0.2, 1.2), CFrame.new(-0.4, 3.05, 0.2), "Pad")
+	moss(model, "RockMoss", Vector3.new(0.9, 0.2, 0.8), CFrame.new(1.3, 1.85, 0.9), "Pad", true)
+	model:AddTag(WorkerBuilder.SkipTag)
+	return model
+end
+
+-- The deposit's cracks from dim (0) to bright (1).
+function WorkerBuilder.setDeposit(model: Model, glow: number)
+	local g = math.clamp(glow, 0, 1)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d.Name == "Crack" then
+			d.Transparency = 0.55 - 0.55 * g
+			d.Color = rgb(230, 150, 50):Lerp(rgb(255, 230, 110), g)
+		end
+	end
+end
+
 local function attach(base: BasePart, name: string, cf: CFrame): Attachment
 	local a = Instance.new("Attachment")
 	a.Name = name
