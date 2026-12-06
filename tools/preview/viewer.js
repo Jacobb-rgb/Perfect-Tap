@@ -526,6 +526,36 @@ async function main() {
     world.add(mesh);
   }
 
+  // ---- Highlights (Roblox's outline: the golems' cartoon outline, GolemBuilder.outline) ----
+  // A mask of the highlighted parts (their highlight's number) with every other part as a black
+  // occluder (DepthMode Occluded: only what shows gets the outline), drawn at the end as an
+  // outline OUTLINE_PX wide (Roblox's Highlight: a fixed few pixels, the same at any distance).
+  let highlightMask = null;
+  const highlights = Array.isArray(scene.highlights) ? scene.highlights.slice(0, 8) : [];
+  if (highlights.length) {
+    const ids = new Map();
+    highlights.forEach((h, i) => (h.parts || []).forEach((pi) => ids.set(pi, i + 1)));
+    const maskScene = new THREE.Scene();
+    const black = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const idMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const g of groups.values()) {
+      if (g.transparency >= 0.5 && !g.items.some((it) => ids.has(it.index))) continue;
+      for (const lit of [false, true]) {
+        const items = g.items.filter((it) => ids.has(it.index) === lit);
+        if (!items.length) continue;
+        const mesh = new THREE.InstancedMesh(geometries[g.shape], lit ? idMaterial : black, items.length);
+        items.forEach((it, i) => {
+          const [x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22] = it.cf;
+          m4.set(r00, r01, r02, x, r10, r11, r12, y, r20, r21, r22, z, 0, 0, 0, 1);
+          mesh.setMatrixAt(i, m4.clone().multiply(scaleM.makeScale(it.sx, it.sy, it.sz)));
+          if (lit) mesh.setColorAt(i, new THREE.Color(ids.get(it.index) / 255, 0, 0));
+        });
+        maskScene.add(mesh);
+      }
+    }
+    highlightMask = { scene: maskScene, target: new THREE.WebGLRenderTarget(WIDTH, HEIGHT, { depthBuffer: true }) };
+  }
+
   // ---- uploaded meshes (MeshParts with an Asset attribute): the processed .glb files ----
   // Floor tiles "Floor_<Id>_<NN>" are nodes of Floor_<Id>.glb, everything else is <Asset>.glb.
   // The geometry's own box is fitted into the part's box (Size), then placed at its CFrame.
@@ -835,6 +865,72 @@ async function main() {
           col *= tint; gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a); }`,
     }),
   );
+
+  if (highlightMask) {
+    // (the mask: the highlighted parts' numbers, everything else black, nothing = 0)
+    renderer.setRenderTarget(highlightMask.target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    const toneMapping = renderer.toneMapping;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.render(highlightMask.scene, camera);
+    renderer.toneMapping = toneMapping;
+    renderer.setRenderTarget(null);
+    const px = Math.max(1, shot.outlinePx ?? (3 * HEIGHT) / 1080);
+    const R = Math.ceil(px + 0.5);
+    const colours = [];
+    const alphas = [];
+    const fills = [];
+    const fillAlphas = [];
+    for (let i = 0; i < 8; i++) {
+      const h = highlights[i] || highlights[0];
+      const c = srgb(h.outline);
+      colours.push(new THREE.Vector3(c.r, c.g, c.b));
+      alphas.push(1 - (h.outlineTransparency ?? 0));
+      const f = srgb(h.fill || "ffffff");
+      fills.push(new THREE.Vector3(f.r, f.g, f.b));
+      fillAlphas.push(1 - (h.fillTransparency ?? 0.5));
+    }
+    const outlinePass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        tMask: { value: null },
+        res: { value: new THREE.Vector2(WIDTH, HEIGHT) },
+        px: { value: px },
+        colours: { value: colours },
+        alphas: { value: alphas },
+        fills: { value: fills },
+        fillAlphas: { value: fillAlphas },
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);} `,
+      fragmentShader: `#define R ${R}
+        uniform sampler2D tDiffuse; uniform sampler2D tMask; uniform vec2 res; uniform float px;
+        uniform vec3 colours[8]; uniform float alphas[8]; uniform vec3 fills[8]; uniform float fillAlphas[8];
+        varying vec2 vUv;
+        vec3 toSrgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+        int idAt(vec2 uv){ return int(floor(texture2D(tMask, uv).r * 255.0 + 0.5)); }
+        void main(){
+          vec4 c = texture2D(tDiffuse, vUv);
+          int self = idAt(vUv);
+          if (self > 0 && fillAlphas[self - 1] > 0.0) c.rgb = mix(c.rgb, toSrgb(fills[self - 1]), fillAlphas[self - 1]);
+          float best = 1e9; int bestId = 0;
+          for (int y = -R; y <= R; y++) for (int x = -R; x <= R; x++) {
+            float d = length(vec2(float(x), float(y)));
+            if (d > px + 0.5) continue;
+            int id = idAt(vUv + vec2(float(x), float(y)) / res);
+            if (id > 0 && id != self && d < best) { best = d; bestId = id; }
+          }
+          if (bestId > 0) {
+            float a = clamp(px + 0.5 - best, 0.0, 1.0) * alphas[bestId - 1];
+            c.rgb = mix(c.rgb, toSrgb(colours[bestId - 1]), a);
+          }
+          gl_FragColor = c;
+        }`,
+    });
+    // (ShaderPass clones its uniforms, a render target's texture with them: set the real one)
+    outlinePass.uniforms.tMask.value = highlightMask.target.texture;
+    composer.addPass(outlinePass);
+  }
 
   composer.render();
   if (shot.ui) {

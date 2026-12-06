@@ -1,0 +1,226 @@
+{
+ "cartoon_PebbleGolem": {
+  "scene": "golem_cartoon",
+  "position": [
+   -9.587,
+   3.647,
+   -8.623
+  ],
+  "target": [
+   -7,
+   1.75,
+   0
+  ],
+  "fov": 30,
+  "width": 900,
+  "height": 1000,
+  "preset": "Surface",
+  "shadowExtent": 40,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "cartoon_SilverSquire": {
+  "scene": "golem_cartoon",
+  "position": [
+   -2.699,
+   3.829,
+   -8.998
+  ],
+  "target": [
+   0,
+   1.85,
+   0
+  ],
+  "fov": 30,
+  "width": 900,
+  "height": 1000,
+  "preset": "Surface",
+  "shadowExtent": 40,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "cartoon_DragonKing": {
+  "scene": "golem_cartoon",
+  "position": [
+   3.204,
+   5.334,
+   -12.653
+  ],
+  "target": [
+   7,
+   2.55,
+   0
+  ],
+  "fov": 30,
+  "width": 900,
+  "height": 1000,
+  "preset": "Surface",
+  "shadowExtent": 40,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "cartoon_trio": {
+  "scene": "golem_cartoon",
+  "position": [
+   -3,
+   7.5,
+   -21
+  ],
+  "target": [
+   0,
+   1.9,
+   0
+  ],
+  "fov": 45,
+  "preset": "Surface",
+  "shadowExtent": 60,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "classic_PebbleGolem": {
+  "scene": "golem_classic",
+  "position": [
+   -9.587,
+   3.647,
+   -8.623
+  ],
+  "target": [
+   -7,
+   1.75,
+   0
+  ],
+  "fov": 30,
+  "width": 900,
+  "height": 1000,
+  "preset": "Surface",
+  "shadowExtent": 40,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "classic_SilverSquire": {
+  "scene": "golem_classic",
+  "position": [
+   -2.699,
+   3.829,
+   -8.998
+  ],
+  "target": [
+   0,
+   1.85,
+   0
+  ],
+  "fov": 30,
+  "width": 900,
+  "height": 1000,
+  "preset": "Surface",
+  "shadowExtent": 40,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "classic_DragonKing": {
+  "scene": "golem_classic",
+  "position": [
+   3.204,
+   5.334,
+   -12.653
+  ],
+  "target": [
+   7,
+   2.55,
+   0
+  ],
+  "fov": 30,
+  "width": 900,
+  "height": 1000,
+  "preset": "Surface",
+  "shadowExtent": 40,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "classic_trio": {
+  "scene": "golem_classic",
+  "position": [
+   -3,
+   7.5,
+   -21
+  ],
+  "target": [
+   0,
+   1.9,
+   0
+  ],
+  "fov": 45,
+  "preset": "Surface",
+  "shadowExtent": 60,
+  "sunDir": [
+   0.4,
+   0.8,
+   -0.45
+  ]
+ },
+ "followers_town": {
+  "scene": "capsules",
+  "position": [
+   -29.5,
+   6.0,
+   31.5
+  ],
+  "target": [
+   -37.5,
+   2.6,
+   25.5
+  ],
+  "fov": 50,
+  "preset": "Surface",
+  "sunDir": [
+   0.75,
+   0.55,
+   0.35
+  ],
+  "shadowExtent": 50,
+  "maxLights": 24
+ },
+ "followers_town2": {
+  "scene": "capsules",
+  "position": [
+   -27.0,
+   6.5,
+   19.0
+  ],
+  "target": [
+   -37.0,
+   2.6,
+   23.0
+  ],
+  "fov": 55,
+  "preset": "Surface",
+  "sunDir": [
+   0.75,
+   0.55,
+   0.35
+  ],
+  "shadowExtent": 50,
+  "maxLights": 24
+ }
+}

@@ -184,13 +184,18 @@ return function(T, Loader)
 		T.eq(where.Fist1, "ArmL", "the fist swings with its arm")
 		T.eq(where.Arm2, "ArmR")
 		T.eq(where.Fist2, "ArmR")
-		for _, name in { "Head", "Brow", "Eye1", "Eye2", "Chip" } do
+		-- (the cartoon look's lid, shine and seam go with the head, its torso seam stays: GolemBuilder.toon)
+		for _, name in { "Head", "Brow", "Eye1", "Eye2", "Chip", "HeadToonLid", "HeadToonShine", "HeadToonSeam" } do
 			T.eq(where[name], "Head", name .. " on the head")
 		end
-		for _, name in { "Body", "Core", "Boulder", "Crystal", "Vein" } do
+		for _, name in { "Body", "Core", "Boulder", "Crystal", "Vein", "BodyToonSeam" } do
 			T.eq(where[name], nil, name .. " stays on the body")
 		end
-		T.eq(rig.Count, 11, "11 limb parts on the plain golem (legs, arms + fists, head, brow, eyes, the chip on its head)")
+		T.eq(
+			rig.Count,
+			14,
+			"14 limb parts on the plain golem (legs, arms + fists, head, brow, eyes, the chip on its head, the cartoon's lid, shine and seam)"
+		)
 		-- the Pebble Golem in its Stone egg costume: the shoulder plates swing with the arms,
 		-- the cairn and the visor with the head, the rounded corners with their blocks
 		local _, pebble = groups("PebbleGolem")

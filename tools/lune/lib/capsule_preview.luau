@@ -197,6 +197,11 @@ function Preview.buildWorld(Loader: any, workspace: any)
 	local folder = roblox.Instance.new("Folder")
 	folder.Name = "CapsulePreview"
 	folder.Parent = workspace
+	-- the followers in their own folder under the cartoon look's outline, as GolemController has them
+	local followers = roblox.Instance.new("Folder")
+	followers.Name = "GolemFollowers"
+	followers.Parent = workspace
+	GolemBuilder.outline(followers)
 	local ground = pedestal.Y - 0.25
 	-- a forgekeeper in front of the big capsule (a little aside), looking at it
 	local side = front:Cross(Vector3.new(0, 1, 0)).Unit
@@ -207,7 +212,7 @@ function Preview.buildWorld(Loader: any, workspace: any)
 		local slot = Preview.Slots[i]
 		-- standing followers look around (GolemController.LookAround): here back toward the plaza
 		local golemFeet = feet * CF.new(slot.X, 0, slot.Z) * CF.Angles(0, ({ 2.2, -2.0, 2.6 })[i], 0)
-		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = folder
+		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = followers
 	end
 	-- another forgekeeper walking by, two followers mid-hop
 	local walker = pedestal + front * 14 - side * 7
@@ -222,7 +227,7 @@ function Preview.buildWorld(Loader: any, workspace: any)
 		local slot = Preview.Slots[i]
 		local hop = if i == 1 then 0.45 else 0.15
 		local golemFeet = walkFeet * CF.new(slot.X, hop, slot.Z) * CF.Angles(-0.12, 0, (if i == 1 then 0.07 else -0.06))
-		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = folder
+		GolemBuilder.build(kind, golemFeet, { Size = Preview.FollowerSize }).Parent = followers
 	end
 end
 
@@ -362,6 +367,37 @@ function Preview.buildUi(Loader: any, which: string): { [string]: any }
 		end
 		if confirm then
 			GolemView.showConfirm(refs, GolemView.confirmText(cards, picked :: any))
+		end
+		-- the selected golem turning in the detail card, as GolemController.showModel puts it there
+		-- (its outline a sibling, turned with it)
+		local card = cards[1]
+		local room = refs.DetailHolder.Size.X.Offset > 0
+		if card and card.Known and room and not deleting then
+			local GolemFit = Loader.requirePath("StarterPlayer.StarterPlayerScripts.Client.Util.GolemFit")
+			local GolemViewOutline = Loader.requirePath("ReplicatedStorage.Shared.Builders.GolemViewOutline")
+			local model = GolemBuilder.build(card.Kind)
+			model.Parent = refs.Viewport
+			local camera = roblox.Instance.new("Camera")
+			camera.FieldOfView = GolemFit.ViewFov
+			camera.Parent = refs.Viewport
+			refs.Viewport.CurrentCamera = camera
+			local frame = refs.Viewport.Size
+			local aspect = if frame.Y.Offset > 0 then frame.X.Offset / frame.Y.Offset else 1
+			camera.CFrame = GolemFit.view(model:GetAttribute("Height") or 3, GolemFit.radius(model, roblox.CFrame.new()), aspect)
+			GolemViewOutline.add(model, camera.CFrame, refs.Viewport)
+			refs.Viewport.Visible = true
+			refs.DetailHolder.Visible = false
+		end
+		-- the golems' 3D pictures drawn live (their cartoon outline is parts: GolemViewOutline), no
+		-- stand-in picture under them
+		for _, d in refs.Gui:GetDescendants() do
+			if d:IsA("ViewportFrame") and d:FindFirstChildWhichIsA("Model") then
+				d:SetAttribute("PreviewLive", true)
+				local picture = d.Parent
+				if picture and picture:GetAttribute("Icon") ~= nil then
+					picture:SetAttribute("Icon", nil)
+				end
+			end
 		end
 		return refs
 	end

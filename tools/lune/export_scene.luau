@@ -206,6 +206,12 @@ elseif sceneName == "shopkeeper_golems" then -- candidate golems for the shops, 
 		table.insert(kinds, process.args[i])
 	end
 	require("./lib/shopkeeper_preview").buildGolemLineup(Loader, workspace, kinds)
+elseif sceneName == "golem_cartoon" or sceneName == "golem_classic" then -- the golems' cartoon 3D look (or the classic one) in a row, args: kinds (tools/lune/lib/golem_cartoon_preview.luau)
+	local kinds = {}
+	for i = 2, #process.args do
+		table.insert(kinds, process.args[i])
+	end
+	require("./lib/golem_cartoon_preview").build(Loader, workspace, sceneName == "golem_cartoon", kinds)
 elseif sceneName == "meshy_gallery" then -- every uploaded-mesh template in rows (tools/lune/lib/meshy_gallery.luau; MESHY=1)
 	require("./lib/meshy_gallery").build(Loader, workspace)
 elseif sceneName == "style" then

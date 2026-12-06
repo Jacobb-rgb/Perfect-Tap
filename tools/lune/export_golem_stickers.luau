@@ -52,7 +52,8 @@ for _, sheet in IconAssets.StickerSheets do
 		order = sheet.Icons,
 	})
 	for _, picture in sheet.Icons do
-		local model, from = PictureModels.build(picture)
+		-- (the classic look: the toon renderer draws its own cartoon from the game's materials)
+		local model, from = PictureModels.build(picture, { Toon = false })
 		if not model then
 			error("PictureModels.build has no model for " .. picture)
 		end

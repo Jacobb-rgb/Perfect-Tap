@@ -44,6 +44,14 @@
 	                              base to the top of the head gear) and
 	                              "Hover" (studs; 0 unless Premium).
 	    opts.Size     extra scale (1 = the golem's own Scale)
+	    opts.Toon     false = the classic textured look (the golden statue, the
+	                  shop stickers' export); else the CARTOON look (owner
+	                  2026-11-29: the shop stickers' drawn style in 3D, see
+	                  toon below): flat SmoothPlastic colours, a light lid and a
+	                  white shine on the head, navy seams under the head and the
+	                  torso, a white streak on a metal breastplate (ToonParts, always kept free
+	                  in the budget). The bold navy outline is a Highlight the
+	                  client puts over the models' folder (GolemBuilder.outline).
 	    opts.Welded   followers (no PointLight): every part but Body is unanchored, massless
 	                  and welded to the anchored Body (moving Body moves the
 	                  golem: one CFrame write per frame)
@@ -78,9 +86,13 @@ local Rarity = require(script.Parent.Parent.Config.Rarity)
 
 local GolemBuilder = {}
 
-export type Opts = { Size: number?, Welded: boolean? }
+export type Opts = { Size: number?, Welded: boolean?, Toon: boolean? }
 
-GolemBuilder.MaxParts = 20
+-- the cartoon look's parts (the head's lid, shine and seam, the torso's seam,
+-- the breastplate's streak): every budget keeps them free, whichever look is
+-- built, so the costumes are the same in both looks
+GolemBuilder.ToonParts = 5
+GolemBuilder.MaxParts = 20 + GolemBuilder.ToonParts
 -- (a limited edition golem's budget: GolemConfig.LimitedMaxParts by rarity)
 GolemBuilder.CapsuleParts = 12 -- 9 visible + 3 invisible pivots
 -- a limited edition's SHARD (its set's egg, GolemGearLimited.shard) instead
@@ -118,6 +130,9 @@ local LAMP_YELLOW = rgb(255, 196, 40)
 local LAMP_LIGHT = rgb(255, 244, 190)
 local GOLD = rgb(255, 196, 56)
 local DARK = rgb(26, 22, 26)
+-- the shop stickers' navy (tools/preview/golem_toon/toon.js OUTLINE_RGB): the
+-- cartoon look's outline and seams
+GolemBuilder.OutlineColor = rgb(34, 26, 61)
 
 -- Ore materials that would look odd on a whole body (see-through,
 -- blinding or plain plastic), by name: such a golem is rough stone in its
@@ -478,7 +493,9 @@ function GolemBuilder.build(kind: string, base: CFrame?, opts: Opts?): Model
 	local s = (look.Scale or 1) * size
 	local ground = base or CFrame.new()
 	local premium = GolemBuilder.premium(kind)
-	local budget = GolemBuilder.budget(kind)
+	-- (the cartoon look's ToonParts stay free in either look: the costume gets the rest)
+	local budget = GolemBuilder.budget(kind) - GolemBuilder.ToonParts
+	local toon = not (opts and opts.Toon == false)
 	local hover = if premium then GolemBuilder.Hover else 0
 	-- the feet (Premium golems float `hover` over the base)
 	local feet = ground * CFrame.new(0, hover * s, 0)
@@ -591,6 +608,10 @@ function GolemBuilder.build(kind: string, base: CFrame?, opts: Opts?): Model
 	if costume == nil and GolemBuilder.partCount(model) < budget then
 		part(model, "Vein", at(-0.4, 1.27, -0.435) * CFrame.Angles(0, 0, 0.6), v(0.06, 0.3, 0.04), glow, Enum.Material.Neon)
 	end
+	-- the cartoon look: flat colours, the head's lid, shine and seam, the breastplate's streak
+	if toon then
+		GolemBuilder.toon(model, s)
+	end
 	-- a limited edition or egg golem's gear (wings, hats, halos) is too
 	-- varied to guess: its Height is measured from its parts
 	if rounded then
@@ -602,6 +623,10 @@ function GolemBuilder.build(kind: string, base: CFrame?, opts: Opts?): Model
 	model:SetAttribute("RootHeight", (bodyY + hover) * s)
 	model:SetAttribute("Height", (top + hover) * s)
 	model:SetAttribute("Hover", hover * s)
+	if toon then
+		-- (the 3D pictures outline it: GolemViewOutline)
+		model:SetAttribute("Toon", true)
+	end
 	if opts and opts.Welded then
 		-- a follower keeps no light (the opening and the pictures do): many
 		-- followers may walk round one phone, lights cost the most
@@ -652,6 +677,293 @@ function GolemBuilder.round(p: Part, radius: number)
 			edge.Transparency = p.Transparency
 		end
 	end
+end
+
+--[[
+	The CARTOON look (owner 2026-11-29: "jak je udělaný ten cartoon style jako
+	ten obrázek v tom shopu, udělej je takhle i ve hře jako cartoon ale 3D"):
+	the shop stickers' drawn style (tools/preview/golem_toon/toon.js) in
+	parts, cheap on phones:
+	  - every part but Neon becomes SmoothPlastic with no Reflectance: flat
+	    colours in the golem's own game colours, no stone, metal or fabric
+	    textures (blocks then show one tone per face, like the stickers' cel
+	    tones; Neon keeps its glow)
+	  - "HeadToonLid": a thin light lid on the head (or the helm over it): its
+	    lit top and the light line round its top edges (the stickers' light
+	    band on the big blocks' top edges)
+	  - "HeadToonShine": a white glint on the head's front, high on the
+	    viewer's left (the stickers' shine mark), where no gear covers it
+	  - "HeadToonSeam": a navy slab under the head, a little wider than it:
+	    the stickers' navy line between the head and the body
+	  - "BodyToonSeam": the same under the torso: the line between the body
+	    and the legs
+	  - "BodyToonStreak": a white diagonal streak on a gold or silver
+	    breastplate (the stickers' streaks on the big metal fronts)
+	At most ToonParts parts (the builder keeps them free); a piece with no
+	room or no place is left out. The names start with Head or Body: the
+	walk (GolemGait) moves them with the head or the torso. The bold navy
+	outline round the silhouette is no part: GolemBuilder.outline.
+]]
+GolemBuilder.ToonLid = 0.06 -- the lid's thickness (unscaled)
+GolemBuilder.ToonLidLight = 0.45 -- how far the lid's colour goes toward white
+GolemBuilder.ToonSeam = 0.06 -- the seam's thickness (unscaled)
+GolemBuilder.ToonSeamOut = 0.03 -- how far the seam reaches past the head's sides (unscaled)
+GolemBuilder.ToonShine = Vector2.new(0.08, 0.26) -- the glint (width, length; unscaled)
+GolemBuilder.ToonStreak = 0.07 -- the streak's width (unscaled)
+
+local METALS: { [string]: boolean } = { Metal = true, Foil = true, DiamondPlate = true, CorrodedMetal = true }
+
+-- A block and its outer size (a rounded block's Fill twin included) and corner radius (a
+-- part shaped by a mesh, a dome or a ball, is no block).
+local function block(model: Instance, name: string): (Part?, Vector3, number)
+	local p = model:FindFirstChild(name)
+	if not (p and p:IsA("Part") and p.Shape == Enum.PartType.Block and not p:FindFirstChildWhichIsA("DataModelMesh")) then
+		return nil, Vector3.zero, 0
+	end
+	local size = p.Size
+	local fill = model:FindFirstChild(name .. "Fill")
+	if fill and fill:IsA("BasePart") then
+		size = Vector3.new(size.X, size.Y, math.max(size.Z, fill.Size.Z))
+	end
+	local edge = model:FindFirstChild(name .. "Edge1")
+	local r = if edge and edge:IsA("BasePart") then math.min(edge.Size.Y, edge.Size.Z) / 2 else 0
+	return p, size, r
+end
+
+-- Does a box (`cf`, `size`) overlap any part of `model` but those named in `except` (their
+-- boxes, in the box's frame)? (By name: the Lune tests' Instances are no stable table keys.)
+local function blocked(model: Instance, cf: CFrame, size: Vector3, except: { [string]: boolean }): boolean
+	local half = size / 2
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not except[d.Name] and d.Transparency < 0.9 then
+			local rel = cf:ToObjectSpace(d.CFrame)
+			local h = d.Size / 2
+			local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = rel:GetComponents()
+			local ex = math.abs(r00) * h.X + math.abs(r01) * h.Y + math.abs(r02) * h.Z
+			local ey = math.abs(r10) * h.X + math.abs(r11) * h.Y + math.abs(r12) * h.Z
+			local ez = math.abs(r20) * h.X + math.abs(r21) * h.Y + math.abs(r22) * h.Z
+			local p = rel.Position
+			if math.abs(p.X) < half.X + ex and math.abs(p.Y) < half.Y + ey and math.abs(p.Z) < half.Z + ez then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The upright box a flat strip (`w` x `len`) turned `angle` about its face's normal covers.
+local function turnedBox(w: number, len: number, angle: number, depth: number): Vector3
+	local c, sn = math.abs(math.cos(angle)), math.abs(math.sin(angle))
+	return Vector3.new(w * c + len * sn, w * sn + len * c, depth)
+end
+
+-- A block's own name and its rounded twins' (GolemBuilder.round).
+local function family(name: string): { [string]: boolean }
+	local names = { [name] = true }
+	for _, twin in { "Fill", "Edge1", "Edge2", "Edge3", "Edge4" } do
+		names[name .. twin] = true
+	end
+	return names
+end
+
+-- (where the glint may go: a face, and a spot on it)
+type ToonFace = { Part: Part, Size: Vector3, R: number }
+type ToonSpot = { Face: ToonFace, Inward: number, Down: number, Length: number }
+
+-- The cartoon look on a built golem (see above); `s` = its scale (studs per unit).
+function GolemBuilder.toon(model: Model, s: number)
+	-- the breastplate's own material decides its streak (gold and silver only)
+	local plate = model:FindFirstChild("Breastplate")
+	local metalPlate = plate ~= nil and plate:IsA("Part") and plate.Shape == Enum.PartType.Block and METALS[plate.Material.Name] == true
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Material ~= Enum.Material.Neon then
+				d.Material = Enum.Material.SmoothPlastic
+			end
+			d.Reflectance = 0
+		end
+	end
+	local room = GolemBuilder.ToonParts
+	-- the head, or the helm over it
+	local top, size, r = block(model, "Helm")
+	if not top then
+		top, size, r = block(model, "Head")
+	end
+	if top then
+		local cf = top.CFrame
+		local head, headSize = block(model, "Head")
+		-- the lid: on the top (or on a cap block covering it: a costume's head cap), inset
+		-- where the corners are round (no corner pokes out), a little wider where square
+		local capped, capSize, capR = top, size, r
+		local topY = size.Y / 2
+		for _, d in model:GetChildren() do
+			if
+				d.Name ~= top.Name
+				and d:IsA("Part")
+				and d.Shape == Enum.PartType.Block
+				and d.Transparency < 0.5
+				and not d:FindFirstChildWhichIsA("DataModelMesh")
+			then
+				local rel = cf:ToObjectSpace(d.CFrame)
+				local over = rel.Position.Y + d.Size.Y / 2
+				if
+					rel.UpVector.Y > 0.99
+					and d.Size.X >= size.X * 0.85
+					and d.Size.Z >= size.Z * 0.85
+					and math.abs(rel.Position.X) < size.X * 0.1
+					and math.abs(rel.Position.Z) < size.Z * 0.1
+					and over > topY
+					and over < size.Y / 2 + 0.6 * s
+				then
+					local _, own, ownR = block(model, d.Name)
+					capped, capSize, capR, topY = d, own, ownR, over
+				end
+			end
+		end
+		local capCf = cf * CFrame.new(0, topY, 0) * cf:ToObjectSpace(capped.CFrame).Rotation
+		local lid = GolemBuilder.ToonLid * s
+		local inset = if capR > 0 then capR * 0.3 else -0.015 * s
+		local lidSize = Vector3.new(capSize.X - 2 * inset, lid, capSize.Z - 2 * inset)
+		if room > 0 and lidSize.X > 0.1 * s and lidSize.Z > 0.1 * s then
+			room -= 1
+			part(
+				model,
+				"HeadToonLid",
+				capCf * CFrame.new(0, -lid / 2 + 0.02 * s, 0),
+				lidSize,
+				lighter(capped.Color, GolemBuilder.ToonLidLight)
+			)
+		end
+		-- the seam: under the head (or the helm, the lower of them), a little wider
+		local seam = GolemBuilder.ToonSeam * s
+		local out = GolemBuilder.ToonSeamOut * s
+		local bottomY = -size.Y / 2
+		local seamX, seamZ = size.X, size.Z
+		if head and head.Name ~= top.Name then
+			local headBottom = cf:ToObjectSpace(head.CFrame * CFrame.new(0, -headSize.Y / 2, 0)).Position.Y
+			bottomY = math.min(bottomY, headBottom)
+			seamX, seamZ = math.max(seamX, headSize.X), math.max(seamZ, headSize.Z)
+		end
+		if room > 0 then
+			room -= 1
+			part(
+				model,
+				"HeadToonSeam",
+				cf * CFrame.new(0, bottomY + seam / 2 - 0.01 * s, 0),
+				Vector3.new(seamX + 2 * out, seam, seamZ + 2 * out),
+				GolemBuilder.OutlineColor
+			)
+		end
+		-- the glint: high on the front of the head (or of the cap over it), on the viewer's
+		-- left (the golem's right, +X), leaning like a drawn shine; the first spot no gear
+		-- covers, else a short one
+		local shine = GolemBuilder.ToonShine * s
+		local angle = -0.6
+		local faces: { ToonFace } = { { Part = top, Size = size, R = r } }
+		if capped.Name ~= top.Name then
+			table.insert(faces, 1, { Part = capped, Size = capSize, R = capR })
+		end
+		local spots: { ToonSpot } = {}
+		for _, length in { 1, 0.55, 0.38 } do
+			for _, face in faces do
+				-- (down from the top in steps, two spots in from the flat front's edge)
+				for down = 0.06, 0.62, 0.04 do
+					for _, inward in { 0.2, 0.34 } do
+						table.insert(spots, { Face = face, Inward = inward, Down = down, Length = length })
+					end
+				end
+			end
+		end
+		local except = family(top.Name)
+		for name in family(capped.Name) do
+			except[name] = true
+		end
+		except.HeadToonLid = true
+		for _, spot in spots do
+			if room <= 0 then
+				break
+			end
+			local own = spot.Face.Size
+			local long = shine.Y * spot.Length
+			local box = turnedBox(shine.X, long, angle, 0.03 * s)
+			local x = own.X / 2 - spot.Face.R - spot.Inward * s
+			local y = own.Y / 2 - spot.Down * s - box.Y / 2
+			local at = spot.Face.Part.CFrame * CFrame.new(x, y, -own.Z / 2 - 0.012 * s)
+			if
+				x - box.X / 2 > 0
+				and y - box.Y / 2 > -own.Y / 2
+				and not blocked(model, at, box + Vector3.new(0.02, 0.02, 0) * s, except)
+			then
+				room -= 1
+				part(
+					model,
+					"HeadToonShine",
+					at * CFrame.Angles(0, 0, angle),
+					Vector3.new(shine.X, long, 0.03 * s),
+					WHITE,
+					Enum.Material.Neon
+				)
+				break
+			end
+		end
+	end
+	-- the torso's seam: under the body (round corners as the head's), over the legs
+	local body, bodySize = block(model, "Body")
+	if room > 0 and body then
+		room -= 1
+		local seam = GolemBuilder.ToonSeam * s
+		local out = GolemBuilder.ToonSeamOut * s
+		part(
+			model,
+			"BodyToonSeam",
+			body.CFrame * CFrame.new(0, -bodySize.Y / 2 + seam / 2 - 0.01 * s, 0),
+			Vector3.new(bodySize.X + 2 * out, seam, bodySize.Z + 2 * out),
+			GolemBuilder.OutlineColor
+		)
+	end
+	-- the streak: across a gold or silver breastplate's upper corner (the viewer's left),
+	-- clear of its emblem
+	if room > 0 and metalPlate and plate and plate:IsA("Part") then
+		local ps = plate.Size
+		local w = GolemBuilder.ToonStreak * s
+		local angle = -0.65
+		local except = family(plate.Name)
+		except.Body = true
+		-- (length on the plate, in from its edge, down from its top)
+		for _, k in
+			{ { 0.6, 0.08, 0.06 }, { 0.5, 0.1, 0.14 }, { 0.45, 0.12, 0.22 }, { 0.4, 0.03, 0.1 }, { 0.32, 0.03, 0.1 }, { 0.32, 0.03, 0.24 } }
+		do
+			local len = ps.Y * k[1]
+			local box = turnedBox(w, len, angle, 0.03 * s)
+			local x = ps.X / 2 - box.X / 2 - k[2] * s
+			local at = plate.CFrame * CFrame.new(x, ps.Y / 2 - box.Y / 2 - k[3] * s, -ps.Z / 2 - 0.01 * s)
+			if x - box.X / 2 > 0 and not blocked(model, at, box, except) then
+				room -= 1
+				part(model, "BodyToonStreak", at * CFrame.Angles(0, 0, angle), Vector3.new(w, len, 0.03 * s), lighter(plate.Color, 0.85))
+				break
+			end
+		end
+	end
+end
+
+--[[
+	The cartoon look's bold navy outline: a Highlight (outline only, hidden
+	behind walls) over `adornee` and everything in it. ONE per container of
+	golems (the followers' folder, the shopkeepers', the hatch stage): Roblox
+	draws at most 31 Highlights at a time, the game's own included. The
+	client puts it in the world; Highlights draw nothing in a ViewportFrame
+	(the 3D pictures keep the flat colours, shines and seams).
+]]
+function GolemBuilder.outline(adornee: Instance): Highlight
+	local h = Instance.new("Highlight")
+	h.Name = "GolemOutline"
+	h.FillTransparency = 1
+	h.OutlineColor = GolemBuilder.OutlineColor
+	h.OutlineTransparency = 0
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Adornee = adornee
+	h.Parent = adornee
+	return h
 end
 
 -- Is `kind` a Premium golem (Legendary or rarer: it hovers on an aura)?

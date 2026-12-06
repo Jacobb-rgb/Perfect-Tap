@@ -1001,9 +1001,14 @@ local function poseGolems(run: Run, t: number, aspect: number)
 	-- player over its last part)
 	local fade = if tl.Reduced then (if t < tl.Burst then 0 else HatchFx.golemPose(t, tl, 1).Fade) else HatchStage.flightFade(t, tl)
 	if run.World then
-		-- (the 3D stage: each golem's parts fade, locally: their own see-through untouched)
+		-- (the 3D stage: each golem's parts fade, locally: their own see-through untouched; the
+		-- cartoon look's outline, a Highlight, with them)
 		for _, g in run.Standing do
 			HatchRig.fade(g.Rig, fade)
+			local outline = g.Model:FindFirstChildOfClass("Highlight")
+			if outline then
+				outline.OutlineTransparency = fade
+			end
 		end
 	else
 		-- (the viewport: the golems fade with the whole stage; the eggs fade part by part)

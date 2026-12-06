@@ -76,6 +76,25 @@ end
 
 function Export.collect(root: any, scene: any?)
 	scene = scene or { parts = {}, lights = {}, emitters = {}, texts = {} }
+	-- Highlights (the golems' cartoon outline, GolemBuilder.outline): the viewer draws their
+	-- outline round the parts under their Adornee (or parent)
+	local highlights = {}
+	for _, d in root:GetDescendants() do
+		if d.ClassName == "Highlight" and d.Enabled ~= false then
+			local adornee = d.Adornee or d.Parent
+			if adornee then
+				local entry = {
+					outline = hex(d.OutlineColor),
+					outlineTransparency = round(d.OutlineTransparency),
+					fill = hex(d.FillColor),
+					fillTransparency = round(d.FillTransparency),
+					depthMode = d.DepthMode.Name,
+					parts = {},
+				}
+				table.insert(highlights, { adornee = adornee, entry = entry })
+			end
+		end
+	end
 	for _, d in root:GetDescendants() do
 		local asset = if d.ClassName == "MeshPart" then d:GetAttribute("Asset") else nil
 		if type(asset) == "string" and asset ~= "" then
@@ -138,6 +157,11 @@ function Export.collect(root: any, scene: any?)
 				end
 				table.insert(scene.parts, entry)
 				local partIndex = #scene.parts - 1
+				for _, h in highlights do
+					if d == h.adornee or d:IsDescendantOf(h.adornee) then
+						table.insert(h.entry.parts, partIndex)
+					end
+				end
 				for _, child in d:GetChildren() do
 					if child:IsA("SurfaceGui") then
 						local label = child:FindFirstChildWhichIsA("TextLabel")
@@ -208,6 +232,14 @@ function Export.collect(root: any, scene: any?)
 					round(u.Z),
 					file,
 				})
+			end
+		end
+	end
+	if #highlights > 0 then
+		scene.highlights = scene.highlights or {}
+		for _, h in highlights do
+			if #h.entry.parts > 0 then
+				table.insert(scene.highlights, h.entry)
 			end
 		end
 	end

@@ -35,20 +35,22 @@ return function(T, Loader)
 	end
 
 	T.test("GolemBuilder: every golem kind builds within the part budget", function()
-		T.eq(GolemBuilder.MaxParts, 20, "the package budget: 20 parts")
+		-- (every budget includes the cartoon look's ToonParts: owner 2026-11-29)
+		T.eq(GolemBuilder.ToonParts, 5, "the cartoon look: the head's lid, shine and seam, the torso's seam, a breastplate's streak")
+		T.eq(GolemBuilder.MaxParts, 20 + GolemBuilder.ToonParts, "the package budget: 20 parts and the cartoon look's")
 		T.le(GolemBuilder.MaxParts, GolemConfig.MaxParts, "within GolemConfig.MaxParts")
 		-- a limited edition golem's costume: its rarity's budget, rarer = richer
 		local last = GolemConfig.MaxParts
 		for _, rarity in { "Rare", "Epic", "Legendary", "Mythic" } do
 			local budget = GolemConfig.LimitedMaxParts[rarity]
-			T.truthy(budget and budget > last and budget <= 96, rarity .. " limited budget grows and stays phone-friendly")
+			T.truthy(budget and budget > last and budget <= 101, rarity .. " limited budget grows and stays phone-friendly")
 			last = budget
 		end
 		-- an egg golem's costume: its rarity's budget, rarer = richer, below the Robux sets'
 		last = 0
 		for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } do
 			local budget = GolemConfig.EggMaxParts[rarity]
-			T.truthy(budget and budget > last and budget <= 96, rarity .. " egg budget grows and stays phone-friendly")
+			T.truthy(budget and budget > last and budget <= 101, rarity .. " egg budget grows and stays phone-friendly")
 			local limited = GolemConfig.LimitedMaxParts[rarity]
 			T.truthy(limited == nil or budget < limited, rarity .. " egg golems stay below the limited ones")
 			last = budget
@@ -194,7 +196,8 @@ return function(T, Loader)
 	T.test("GolemBuilder: golems read as rock: brow, rock fists, boulder, crystal and an ore vein", function()
 		local noVein = 0
 		for _, golem in GolemConfig.List do
-			local model = GolemBuilder.build(golem.Id)
+			-- (the classic look: the golden statue, the stickers' export; the cartoon look is flat plastic)
+			local model = GolemBuilder.build(golem.Id, nil, { Toon = false })
 			local covered = GolemBuilder.Faces[golem.Accessory] ~= nil
 			T.eq(model:FindFirstChild("Brow") ~= nil, not covered, golem.Id .. " stone brow (unless the face is covered)")
 			T.falsy(model:FindFirstChild("Face"), golem.Id .. " no robot face plate")
@@ -218,6 +221,105 @@ return function(T, Loader)
 			end
 		end
 		T.truthy(noVein <= 4, "nearly every plain capsule golem has its ore vein (the budget allows)")
+	end)
+
+	T.test("GolemBuilder: the cartoon look (owner 2026-11-29): flat colours, lid, shine, seams, streak, in budget", function()
+		local METAL = { Metal = true, Foil = true, DiamondPlate = true, CorrodedMetal = true }
+		local seen = { HeadToonShine = 0, BodyToonStreak = 0 }
+		for _, golem in GolemConfig.List do
+			local model = GolemBuilder.build(golem.Id)
+			local classic = GolemBuilder.build(golem.Id, nil, { Toon = false })
+			local toonParts = {}
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					T.truthy(
+						d.Material == roblox.Enum.Material.Neon or d.Material == roblox.Enum.Material.SmoothPlastic,
+						`{golem.Id} {d.Name}: flat SmoothPlastic or glowing Neon ({d.Material.Name})`
+					)
+					T.eq(d.Reflectance, 0, golem.Id .. " " .. d.Name .. " no reflectance")
+					if string.find(d.Name, "Toon") then
+						table.insert(toonParts, d)
+						T.truthy(
+							string.match(d.Name, "^HeadToon") or string.match(d.Name, "^BodyToon"),
+							d.Name .. ": moves with the head or the torso"
+						)
+					end
+				end
+			end
+			-- the same costume, the cartoon's few parts added; the classic look keeps the room free
+			T.eq(
+				GolemBuilder.partCount(model),
+				GolemBuilder.partCount(classic) + #toonParts,
+				golem.Id .. ": the classic parts and the cartoon's"
+			)
+			T.le(#toonParts, GolemBuilder.ToonParts, golem.Id .. " cartoon parts")
+			T.le(
+				GolemBuilder.partCount(classic),
+				GolemBuilder.budget(golem.Id) - GolemBuilder.ToonParts,
+				golem.Id .. ": the cartoon's room kept free"
+			)
+			for _, name in { "HeadToonLid", "HeadToonSeam", "BodyToonSeam" } do
+				T.truthy(model:FindFirstChild(name), golem.Id .. " " .. name)
+			end
+			local seam = model:FindFirstChild("HeadToonSeam")
+			T.eq(seam.Color, GolemBuilder.OutlineColor, "the seams in the stickers' navy")
+			-- the lid: lighter than the block it lies on (the head, the helm or a costume's head cap)
+			local lid = model:FindFirstChild("HeadToonLid")
+			local head = model:FindFirstChild("Helm") or model:FindFirstChild("Head")
+			T.truthy(lid.CFrame.Position.Y > head.CFrame.Position.Y, golem.Id .. ": the lid on top")
+			local lidBottom = lid.CFrame.Position.Y - lid.Size.Y / 2
+			local under, underTop = nil, -math.huge
+			for _, d in model:GetChildren() do
+				if d:IsA("Part") and d.Shape == roblox.Enum.PartType.Block and not string.find(d.Name, "Toon") then
+					local rel = lid.CFrame:PointToObjectSpace(d.CFrame.Position)
+					local top = d.CFrame.Position.Y + d.Size.Y / 2
+					if
+						math.abs(rel.X) < d.Size.X / 2
+						and math.abs(rel.Z) < d.Size.Z / 2
+						and top > lidBottom - 0.02
+						and top < lidBottom + lid.Size.Y
+						and top > underTop
+					then
+						under, underTop = d, top
+					end
+				end
+			end
+			T.truthy(under, golem.Id .. ": the lid lies on a block")
+			local function light(c: any): number
+				return c.R + c.G + c.B
+			end
+			T.truthy(light(lid.Color) > light(under.Color), `{golem.Id}: a light lid (on {under.Name})`)
+			for name in seen do
+				if model:FindFirstChild(name) then
+					seen[name] += 1
+				end
+			end
+			-- a streak only on a gold or silver breastplate
+			if model:FindFirstChild("BodyToonStreak") then
+				local plate = classic:FindFirstChild("Breastplate")
+				T.truthy(plate and METAL[plate.Material.Name], golem.Id .. ": a streak on metal only")
+			end
+		end
+		T.truthy(seen.HeadToonShine >= #GolemConfig.List * 0.7, `most golems get their shine ({seen.HeadToonShine})`)
+		T.truthy(seen.BodyToonStreak >= 6, `the gold and silver golems their streak ({seen.BodyToonStreak})`)
+		-- the classic look stays as it was (no cartoon parts, its textures)
+		local classic = GolemBuilder.build("SilverSquire", nil, { Toon = false })
+		for _, d in classic:GetDescendants() do
+			T.falsy(string.find(d.Name, "Toon"), "no cartoon parts in the classic look")
+		end
+		T.eq(classic:FindFirstChild("Helm").Material, roblox.Enum.Material.Metal, "the classic helm stays metal")
+	end)
+
+	T.test("GolemBuilder: the cartoon outline is one Highlight over a container, outline only, hidden behind walls", function()
+		local folder = roblox.Instance.new("Folder")
+		local h = GolemBuilder.outline(folder)
+		T.eq(h.ClassName, "Highlight")
+		T.eq(h.Parent, folder)
+		T.eq(h.Adornee, folder)
+		T.eq(h.FillTransparency, 1, "outline only")
+		T.eq(h.OutlineTransparency, 0)
+		T.eq(h.OutlineColor, GolemBuilder.OutlineColor)
+		T.eq(h.DepthMode, roblox.Enum.HighlightDepthMode.Occluded, "not through walls")
 	end)
 
 	T.test("GolemBuilder: Legendary and Mythic golems float on a glowing aura", function()

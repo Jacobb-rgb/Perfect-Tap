@@ -291,7 +291,9 @@ void main() {
 // ------------------------------------------------------------------ the data
 let DATA = null;
 async function load() {
-  if (!DATA) DATA = await fetch("/scenes/golem_stickers.json").then((r) => r.json());
+  // (?data=<file>: another export in the same form, e.g. golem_view_outline.json)
+  const file = new URLSearchParams(location.search).get("data") || "golem_stickers.json";
+  if (!DATA) DATA = await fetch(`/scenes/${file}`).then((r) => r.json());
   return DATA;
 }
 
@@ -1107,6 +1109,15 @@ async function renderLit(name, cell) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 2000);
   camera.position.copy(center).addScaledVector(dir, distance);
   camera.lookAt(center);
+  if (model.camera) {
+    // the picture's own camera (Pop.show's: the cartoon golems' outline in the frame, GolemViewOutline,
+    // lines up from that eye only)
+    camera.fov = model.camera.fov || 30;
+    camera.far = 20000;
+    camera.position.set(...model.camera.eye);
+    camera.lookAt(new THREE.Vector3(...model.camera.target));
+    camera.updateProjectionMatrix();
+  }
   if (!litRenderer) {
     litRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     litRenderer.setPixelRatio(1);

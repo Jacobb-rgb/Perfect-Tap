@@ -100,16 +100,20 @@ GolemConfig.MaxParts = 25 -- parts in one golem model (see the header)
 -- a LIMITED EDITION golem's budget by rarity (its set's costume: segmented
 -- horns and tails, boned wings, armour, crowns). They are rare (a Mythic is
 -- 1 % of one Robux capsule), so the worst case (8 players x 3 Mythic
--- followers x 96 = 2304; 10 of each go to its rounded corners welded, non-colliding parts, hidden beyond
+-- followers x 101 = 2424; 10 of each go to its rounded corners welded, non-colliding parts, hidden beyond
 -- FollowerHideDistance) stays far below a phone's budget.
-GolemConfig.LimitedMaxParts = { Rare = 66, Epic = 72, Legendary = 80, Mythic = 96 } :: { [string]: number }
+-- Every budget below includes the cartoon look's 5 parts (GolemBuilder.ToonParts:
+-- the head's lid, shine and seam, the torso's seam, a breastplate's streak;
+-- owner 2026-11-29),
+-- added on top of the costume budgets they had before.
+GolemConfig.LimitedMaxParts = { Rare = 71, Epic = 77, Legendary = 85, Mythic = 101 } :: { [string]: number }
 -- an egg golem's budget by rarity (its egg's costume: armour, gold trim,
 -- crystals; owner 2026-10-30 "víc clean"): below the Robux sets', most
 -- followers are egg golems
-GolemConfig.EggMaxParts = { Common = 42, Uncommon = 46, Rare = 52, Epic = 58, Legendary = 66, Mythic = 74 } :: { [string]: number }
+GolemConfig.EggMaxParts = { Common = 47, Uncommon = 51, Rare = 57, Epic = 63, Legendary = 71, Mythic = 79 } :: { [string]: number }
 -- a HUGE golem's budget (0.5 % / 0.3 % of a Sky egg: almost never three in
 -- one server; past FollowerHideDistance it is hidden like every follower)
-GolemConfig.HugeMaxParts = 210
+GolemConfig.HugeMaxParts = 215
 GolemConfig.EquippedAttribute = "EquippedGolems" -- comma-separated kinds, set by the server
 GolemConfig.FollowerHideDistance = 120 -- studs: other players' followers vanish beyond this
 GolemConfig.FollowerLodDistance = 60 -- studs: no idle animation beyond this
