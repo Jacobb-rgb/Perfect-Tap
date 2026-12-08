@@ -11,6 +11,8 @@
 	(1 / 3 / 10 eggs, a Legendary, a Mythic, a pack, Auto) and says [EGG TEST] PASS / FAIL for each in Output.
 	"vip" also adds tools/lune/test_place/vip_pass.server.luau: in Studio every player has the Forgemaster's
 	Pass perk ForgeVip, so their plot's VIP cave opens and its rocks grow (owner 2026-11-17).
+	"golems" also adds tools/lune/test_place/golem_slots.server.luau: in Studio every player has the
+	"+2 Golem Slots" pass's perk WorkerSlots, 6 Golem Workers (2026-12-08).
 ]]
 
 local fs = require("@lune/fs")
@@ -80,6 +82,12 @@ if extras.vip then
 	vip.Name = "TEST_VipPas"
 	vip.Source = fs.readFile("tools/lune/test_place/vip_pass.server.luau")
 	vip.Parent = sss
+end
+if extras.golems then
+	local slots = roblox.Instance.new("Script")
+	slots.Name = "TEST_GolemSloty"
+	slots.Source = fs.readFile("tools/lune/test_place/golem_slots.server.luau")
+	slots.Parent = sss
 end
 fs.writeFile(dst, roblox.serializePlace(game))
 -- Lune drops the texture packs it can't read: put them back (tools/meshy/texture_packs.mjs)

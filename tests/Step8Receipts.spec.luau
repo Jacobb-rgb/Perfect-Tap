@@ -425,7 +425,7 @@ return function(T, Loader)
 		-- a pass handler missing
 		local perks = m.passHandlers.Perks
 		m.passHandlers.Perks = nil
-		T.eq(#MonetizationService.unhandled(), 6, "the six perk passes (the two luck passes since 2026-11-29)")
+		T.eq(#MonetizationService.unhandled(), 7, "the seven perk passes (the two luck passes since 2026-11-29, +2 Golem Slots since 2026-12-06)")
 		T.falsy(MonetizationService.openGate(), "closed")
 		m.passHandlers.Perks = perks
 		-- nothing registered at all: every live id is listed
