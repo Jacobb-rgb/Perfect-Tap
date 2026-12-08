@@ -46,7 +46,7 @@ local ORDER = {
 	"PowerService", -- power networks: machine speeds, cable attributes
 	"ShopService",
 	"WorkerService", -- Golem Workers: links each Golem Pad to its golem, the pads' attributes, State "Workers" (after Machine, Shop, State)
-	"MinerService", -- the Auto Miner -> Ore Cleaner -> Ore Pen chain (after Machine, Processing, Pen, Elevator)
+	"MinerService", -- the Auto Miner -> Ore Cleaner -> Ore Pen chain (after Machine, Processing, Pen; Elevator only in its ticks)
 	"ElevatorService", -- the mine elevator (after EconomyService, StateService and WorldService)
 	"VaultService", -- the Blaster Vault shop (buy the next blaster level, the crate opening)
 	"MonetizationService", -- the one ProcessReceipt callback (grant handlers register in init)

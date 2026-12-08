@@ -190,6 +190,57 @@ return function(T, Loader)
 		T.falsy(QuestLogic.refresh(record, ctx({ Stats = stats, Now = NOW + 60 })), "then unchanged")
 	end)
 
+	-- (integrator review 2026-12-08) the smelters left the game with their quests: a saved Smelt /
+	-- WSmelt takes a free successor in place, so claimed quests can't be claimed again by a reroll
+	T.test("Quests: a saved Smelt / WSmelt quest takes a free successor in place, nothing rerolled", function()
+		local stats = { OresMined = 500, OresCleaned = 30, OresStored = 12, ItemsSold = 70, RocksBroken = 9 }
+		local record: any = {
+			Day = QuestLogic.day(NOW),
+			Daily = {
+				{ Id = "Mine", Base = 100, Goal = 100, Claimed = true },
+				{ Id = "Smelt", Base = 3, Goal = 4, Claimed = true },
+				{ Id = "Sell", Base = 50, Goal = 30, Claimed = false },
+			},
+			Week = QuestLogic.week(NOW),
+			Weekly = { { Id = "WSmelt", Base = 1, Goal = 35, Claimed = true } },
+		}
+		T.truthy(QuestLogic.refresh(record, ctx({ Stats = stats })))
+		T.eq(record.Daily[1].Id, "Mine")
+		T.eq(record.Daily[1].Claimed, true, "a claimed quest stays claimed")
+		T.eq(record.Daily[2].Id, "Clean", "the first successor (Clean) is free")
+		T.eq(record.Daily[2].Base, 30, "the successor starts from now")
+		T.eq(record.Daily[2].Claimed, true, "its claim is kept: no second reward today")
+		T.eq(record.Daily[3].Id, "Sell")
+		T.eq(QuestLogic.progress(record.Daily[3], stats), 20, "the other quests keep their progress")
+		T.eq(record.Weekly[1].Id, "WStore")
+		T.eq(record.Weekly[1].Claimed, true, "a claimed weekly stays claimed")
+		T.falsy(QuestLogic.refresh(record, ctx({ Stats = stats, Now = NOW + 60 })), "then unchanged")
+
+		-- Clean already in the list: the next free candidate (Sell taken too: Rocks)
+		local busy: any = {
+			Day = QuestLogic.day(NOW),
+			Daily = {
+				{ Id = "Clean", Base = 10, Goal = 8, Claimed = true },
+				{ Id = "Sell", Base = 50, Goal = 30, Claimed = true },
+				{ Id = "Smelt", Base = 3, Goal = 4, Claimed = false },
+			},
+			Week = QuestLogic.week(NOW),
+			Weekly = { { Id = "WClean", Base = 0, Goal = 50, Claimed = false } },
+		}
+		T.truthy(QuestLogic.refresh(busy, ctx({ Stats = stats })))
+		T.eq(busy.Daily[1].Id, "Clean")
+		T.eq(busy.Daily[1].Claimed, true, "kept, not rerolled")
+		T.eq(busy.Daily[2].Claimed, true)
+		T.eq(busy.Daily[3].Id, "Rocks")
+		T.eq(busy.Daily[3].Base, 9)
+		for _, list in { QuestConfig.Renamed.Smelt, QuestConfig.Renamed.WSmelt } do
+			for _, id in list do
+				T.truthy(QuestConfig.ById[id], `{id}: a quest that exists`)
+			end
+		end
+		T.truthy(#QuestConfig.Renamed.Smelt >= QuestConfig.DailyCount, "a daily list always has a free successor")
+	end)
+
 	T.test("Quests: the login streak grows, waits a day, resets after a miss and wraps after 7", function()
 		local s: any = { Day = 0, Last = 0 }
 		T.eq(QuestLogic.streakNext(s, NOW), 1, "a new player starts at day 1")

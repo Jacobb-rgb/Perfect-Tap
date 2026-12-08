@@ -2895,7 +2895,7 @@ export type CatalogEntry = { Id: string, Name: string, Group: string, Upgrades: 
 -- The whole machine roster (docs/plans/MACHINES_PLAN.md) in showroom order.
 KitMachines.Catalog = {
 	{ Id = "CleaningStation", Name = "Cleaning Station", Group = "Cleaning", Upgrades = true },
-	{ Id = "AutoCleaner", Name = "Cleaning Plant", Group = "Cleaning", Upgrades = true },
+	{ Id = "AutoCleaner", Name = "Ore Cleaner", Group = "Cleaning", Upgrades = true },
 	{ Id = "IronBox", Name = "Iron Box", Group = "Cleaning", Upgrades = true },
 	{ Id = "Sorter", Name = "Sorter", Group = "Cleaning", Upgrades = true },
 	{ Id = "Polisher", Name = "Polisher", Group = "Cleaning", Upgrades = true },

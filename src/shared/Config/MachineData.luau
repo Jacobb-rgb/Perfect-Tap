@@ -12,13 +12,13 @@
 	once per machine type and work on every placed machine of that type
 	(saved in data.MachineUpgrades[machineId] = { Speed = level, Quality = level }):
 	  Speed    every level takes SpeedPerLevel off the job time (speedMult)
-	  Quality  Cleaning Plant only: the grade odds of QualityLevels[level + 1]
+	  Quality  Ore Cleaner only: the grade odds of QualityLevels[level + 1]
 	  Tier     the Furnace only (owner 2026-10-24: one furnace for everything,
 	           it changes as it is upgraded): level 1..3 turns every furnace
 	           of the player into the next of Tiers (Brick, Blast, Plasma:
 	           its time, power, batch and look); MachineData.info(id, tier)
 	           is the machine as it works at a tier
-	The Auto Cleaner is shown as "Cleaning Plant" (its Id stays "AutoCleaner").
+	The Auto Cleaner is shown as "Ore Cleaner" (the Cleaning Plant until 2026-11-30; its Id stays "AutoCleaner").
 	The Iron Box and the pen's sorting billboard sort clean ore by
 	data.KeepMode and data.KeepList (MachineData.Keep, MachineData.keeps).
 ]]
@@ -250,7 +250,7 @@ MachineData.List = {
 	{
 		Id = "IronBox",
 		Name = "Iron Box",
-		Description = "Shows what comes out of your Cleaning Plant. Clean ore you keep goes to your Ore Pen, everything else rolls out the front onto your belts.",
+		Description = "Shows what comes out of your Ore Cleaner. Clean ore you keep goes to your Ore Pen, everything else rolls out the front onto your belts.",
 		Size = { 2, 2 },
 		Price = 12000,
 		Category = "Processing",

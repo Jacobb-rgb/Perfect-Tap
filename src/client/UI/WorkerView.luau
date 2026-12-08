@@ -75,6 +75,7 @@ export type Data = {
 	CollectEnabled: boolean,
 	Stats: string, -- its kind's speeds and luck
 	SellPrice: number,
+	Home: boolean, -- at its pad (not walking, mining or riding)
 	SellEnabled: boolean, -- home with an empty sack
 	PassOffer: boolean, -- the "+2 SLOTS" pass button (WorkerConfig.PassPerk not owned)
 	Note: string,
@@ -179,6 +180,7 @@ function WorkerView.data(golem: any, mines: any, slots: number, owned: number, c
 			then ` · +{math.floor(kind.Luck * 100 + 0.5)}% luck`
 			else ""}`,
 		SellPrice = WorkerConfig.sellPrice(kind.Id),
+		Home = home,
 		SellEnabled = home and load == 0,
 		PassOffer = slots < WorkerConfig.BaseSlots + WorkerConfig.PassSlots,
 		Note = note,
@@ -212,6 +214,8 @@ export type Refs = {
 }
 
 local MINE_W, MINE_H, MINE_GAP = 182, 66, 13
+local BODY_W = 572 -- the inner width (WorkerView.Width less the margins)
+local PASS_W, PASS_H, PASS_GAP = 124, 86, 10 -- the +2 SLOTS button: y 0 .. 86 (the state row + the bar)
 
 function WorkerView.build(): Refs
 	local gui = UIKit.screen(WorkerView.GuiName, 28)
@@ -248,13 +252,14 @@ function WorkerView.build(): Refs
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 6,
 	})
-	-- the +2 Golem Slots pass (50 R$), bought right here (StoreConfig.SoldElsewhere)
-	local pass = Pop.button(body, "+2 SLOTS", "Purple", Vector2.new(124, 40), {
+	-- the +2 Golem Slots pass (50 R$), bought right here (StoreConfig.SoldElsewhere): as tall as
+	-- the state row and the progress bar together, a thumb-sized target on phones (>= 72 units)
+	local pass = Pop.button(body, "+2 SLOTS", "Purple", Vector2.new(PASS_W, PASS_H), {
 		Name = "Pass",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
 	})
-	local progress = Pop.bar(body, 0, "Lime", Vector2.new(572, 36), "", { Name = "Progress", Position = UDim2.fromOffset(0, 50) })
+	local progress = Pop.bar(body, 0, "Lime", Vector2.new(BODY_W, 36), "", { Name = "Progress", Position = UDim2.fromOffset(0, 50) })
 
 	Pop.text(body, "MINE", 22, {
 		Name = "MineHeading",
@@ -402,7 +407,8 @@ function WorkerView.fill(refs: Refs, data: Data)
 	Pop.repaint(refs.State, data.StatePaint)
 	refs.Slots.Text = data.Slots
 	refs.Pass.Visible = data.PassOffer
-	refs.Slots.Position = if data.PassOffer then UDim2.new(1, -134, 0, 6) else UDim2.new(1, 0, 0, 6)
+	refs.Slots.Position = if data.PassOffer then UDim2.new(1, -(PASS_W + PASS_GAP), 0, 6) else UDim2.new(1, 0, 0, 6)
+	refs.Progress.Size = UDim2.fromOffset(if data.PassOffer then BODY_W - PASS_W - PASS_GAP else BODY_W, 36)
 	Pop.setBar(refs.Progress, data.Progress, data.ProgressText)
 	for k, b in refs.Mines do
 		local mine = data.Mines[k]

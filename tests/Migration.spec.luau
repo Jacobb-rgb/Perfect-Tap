@@ -1282,4 +1282,34 @@ return function(T, Loader)
 		Migrations.run(broken)
 		T.truthy(broken.Coins == broken.Coins and broken.Coins >= 1000, `a number of coins ({broken.Coins})`)
 	end)
+
+	-- (moved from the deleted DropperDrops spec, integrator review 2026-12-08) the droppers left
+	-- the game, but an old save may still hold a Drop: it is never kept, in the pen or a queue
+	T.test("Migrations: a save with dropper Drops in machine queues and the pen loads clean", function()
+		local function drop(id: string): any
+			return { K = "Drop", O = id }
+		end
+		local data = ProfileStore.deepCopy(DataTemplate)
+		data.Storage = { { K = "Clean", O = "Diamond", G = "Rough" }, drop("BasicDropper") }
+		data.PlacedMachines = {
+			{ Id = "AutoCleaner", X = 2, Z = 2, R = 0, Out = { drop("BasicDropper"), drop("BlueDropper") } },
+			{ Id = "Splitter", X = 6, Z = 2, R = 0, In = { drop("RedDropper"), { K = "Clean", O = "Diamond", G = "Rough" } } },
+		}
+		local report = Migrations.run(data, 1e9)
+		T.eq(#data.Storage, 1, "only the ore stays in the pen")
+		T.eq(data.Storage[1].K, "Clean")
+		local cleaner, splitter
+		for _, entry in data.PlacedMachines do
+			if entry.Id == "AutoCleaner" then
+				cleaner = entry
+			elseif entry.Id == "Splitter" then
+				splitter = entry
+			end
+		end
+		T.truthy(cleaner and splitter, "the machines stay")
+		T.eq(cleaner.Out, nil, "the cleaner's Drops are gone")
+		T.eq(#splitter.In, 1, "the Splitter keeps its ore")
+		T.eq(splitter.In[1].O, "Diamond")
+		T.truthy(report.Dropped >= 4, "the Drops are dropped, not moved to the pen")
+	end)
 end

@@ -47,9 +47,16 @@ QuestConfig.DailyCount = 3
 QuestConfig.WeeklyCount = 1
 QuestConfig.DaySeconds = 86400
 
--- Retired quest ids -> the quest that takes their place in a saved list (QuestLogic.refresh keeps the
--- list, the successor starting at the stats then): the train's went 2026-11-17.
-QuestConfig.Renamed = { Train = "Store", WTrain = "WStore" } :: { [string]: string }
+-- Retired quest ids -> the quests that may take their place in a saved list, first one not in the list
+-- yet (QuestLogic.refresh keeps the list, the successor starting at the stats then; a list rerolled
+-- instead would hand its claimed quests out again): the train's went 2026-11-17, smelting with the
+-- smelters 2026-12-06 (three daily candidates: a daily list has 3 entries, so one is always free).
+QuestConfig.Renamed = {
+	Train = { "Store" },
+	WTrain = { "WStore" },
+	Smelt = { "Clean", "Sell", "Rocks" },
+	WSmelt = { "WStore" },
+} :: { [string]: { string } }
 
 QuestConfig.Daily = {
 	{
@@ -93,7 +100,7 @@ QuestConfig.Daily = {
 		Weight = 0.6,
 		Paint = "Teal",
 	},
-	-- ("Smelt", smelt ingots: gone with the smelters 2026-12-06; a list holding it rerolls, QuestLogic)
+	-- ("Smelt", smelt ingots: gone with the smelters 2026-12-06; a saved one becomes Clean, QuestConfig.Renamed)
 	{
 		Id = "Sell",
 		Icon = "coins",
@@ -190,7 +197,7 @@ QuestConfig.Weekly = {
 		Weight = 0.6,
 		Paint = "Teal",
 	},
-	-- ("WSmelt", smelt ingots: gone with the smelters 2026-12-06; a list holding it rerolls, QuestLogic)
+	-- ("WSmelt", smelt ingots: gone with the smelters 2026-12-06; a saved one becomes WStore, QuestConfig.Renamed)
 	{
 		Id = "WSell",
 		Icon = "coins",

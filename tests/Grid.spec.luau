@@ -157,4 +157,12 @@ return function(T, Loader)
 			end
 		end
 	end)
+
+	-- (moved from the deleted Droppers spec, integrator review 2026-12-08)
+	T.test("Grid: outputCell is nil exactly when outputLocal is nil, for every machine", function()
+		for _, machine in MachineData.List do
+			local cx = Grid.outputCell(machine.Id, 4, 4, 0)
+			T.eq(cx == nil, Grid.outputLocal(machine.Id) == nil, machine.Id)
+		end
+	end)
 end

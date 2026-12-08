@@ -42,6 +42,7 @@ local WorkerPose = require(Shared.Workers.WorkerPose)
 local WorkerRoutes = require(Shared.Workers.WorkerRoutes)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local WorkerView = require(script.Parent.Parent.UI.WorkerView)
 local Sfx = require(script.Parent.Parent.Effects.Sfx)
 local Vfx = require(script.Parent.Parent.Effects.Vfx)
@@ -64,6 +65,7 @@ WorkerController.WarnEvery = 30 -- seconds between two warnings of a failing che
 WorkerController.PromptName = "WorkerPrompt"
 WorkerController.ResultTimeout = 5
 WorkerController.MessageTime = 3
+WorkerController.SellConfirmTime = 3 -- a SELL "SURE?" waits this long for the second press
 WorkerController.GroundEvery = 0.25 -- seconds between two ground checks of a walking golem
 
 local S = WorkerConfig.States
@@ -426,7 +428,9 @@ local pending: { [string]: number } = {} -- op -> give up at (os.clock)
 local message: { Text: string, Color: Color3, Until: number }? = nil
 local tickConnection: RBXScriptConnection? = nil
 local nextTick = 0
-local sellArmedUntil = 0 -- the SELL press that asked "SURE?" holds until then (os.clock)
+-- the SELL press that asked "SURE?": only for that golem, until then (os.clock)
+local sellArmed: { Id: number, Until: number }? = nil
+local passAsked = 0 -- the +2 SLOTS press waits for its PurchasePrompt answer until then (os.clock)
 
 function WorkerController.isOpen(): boolean
 	return shown
@@ -545,6 +549,8 @@ function WorkerController.close()
 	openPad = nil
 	pending = {}
 	message = nil
+	sellArmed = nil
+	passAsked = 0
 	if tickConnection then
 		tickConnection:Disconnect()
 		tickConnection = nil
@@ -552,6 +558,7 @@ function WorkerController.close()
 	ContextActionService:UnbindAction(CLOSE_ACTION)
 	local view = refs
 	if view then
+		WorkerView.setButtonText(view.Sell, "SELL")
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(view.Gui) then
 			GuiService.SelectedObject = nil
@@ -635,28 +642,36 @@ local function ensureView(): WorkerView.Refs
 	end)
 	view.Pass.Activated:Connect(function()
 		-- the +2 Golem Slots pass: the server prompts the purchase (StoreService, Receipts)
-		Net.send("StoreAction", "Buy", { Key = "WorkerSlots" })
+		Net.send("StoreAction", "Buy", { Key = WorkerConfig.PassPerk })
 		Sfx.play("UIClick")
-		tell("+2 Golem Slots: 6 golems instead of 4", GOOD)
+		passAsked = os.clock() + WorkerController.ResultTimeout
+		-- neutral until the server answers (onPurchasePrompt): a prompt, or why not
+		tell(`+2 Golem Slots: {WorkerConfig.MaxWorkers} golems instead of {WorkerConfig.BaseSlots}`, Color3.new(1, 1, 1))
 	end)
 	view.Sell.Activated:Connect(function()
 		local data = view.Data
-		if not data or not data.SellEnabled then
+		local id = openId()
+		if not data or not id or not data.SellEnabled then
 			Sfx.play("UIDeny")
-			tell(WorkerConfig.Reasons.CollectFirst, BAD)
+			-- out working: wait for it; home with ore: collect first
+			tell(if data and not data.Home then WorkerConfig.Reasons.NotHome else WorkerConfig.Reasons.CollectFirst, BAD)
 			return
 		end
-		if os.clock() < sellArmedUntil then
-			sellArmedUntil = 0
+		local armed = sellArmed
+		if armed and armed.Id == id and os.clock() < armed.Until then
+			sellArmed = nil
 			WorkerView.setButtonText(view.Sell, "SELL")
 			request("Sell")
 		else
-			-- the first press only asks: a golem is never sold by one stray tap
-			sellArmedUntil = os.clock() + 3
+			-- the first press only asks: a golem is never sold by one stray tap, and the
+			-- "SURE?" holds only for this golem (close() and another pad disarm it)
+			local arm = { Id = id, Until = os.clock() + WorkerController.SellConfirmTime }
+			sellArmed = arm
 			WorkerView.setButtonText(view.Sell, "SURE?")
 			tell(`Sell it for {Format.money(data.SellPrice)}? Press SELL again`, BAD)
-			task.delay(3.1, function()
-				if os.clock() >= sellArmedUntil then
+			task.delay(WorkerController.SellConfirmTime + 0.1, function()
+				if sellArmed == arm then
+					sellArmed = nil
 					WorkerView.setButtonText(view.Sell, "SELL")
 				end
 			end)
@@ -850,8 +865,25 @@ WorkerController._test = {
 	stepFrame = stepFrame,
 }
 
+-- The server's answer to a +2 SLOTS press (StoreService: "Prompted" opens Roblox's
+-- own purchase window; anything else, e.g. "ComingSoon" while the pass id is 0, is said here)
+local function onPurchasePrompt(payload: any)
+	if type(payload) ~= "table" or payload.Product ~= WorkerConfig.PassPerk then
+		return
+	end
+	local asked = os.clock() < passAsked
+	passAsked = 0
+	if not shown or not asked or payload.Status == "Prompted" then
+		return
+	end
+	local status = payload.Status
+	local text = if type(status) == "string" then MonetizationConfig.StatusText[status] else nil
+	tell(text or MonetizationConfig.StatusText.Unknown, if status == "Owned" then GOOD else BAD)
+end
+
 function WorkerController.init()
 	Net.listen("ActionResult", onResult)
+	Net.listen("PurchasePrompt", onPurchasePrompt)
 	StateController.onChanged(function()
 		if shown then
 			refresh()

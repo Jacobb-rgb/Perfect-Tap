@@ -1485,4 +1485,22 @@ return function(T, Loader)
 		PenView.setCompact(refs, true, nil)
 		T.eq(refs.Panel.AnchorPoint, Vector2.new(0.5, 0.5), "centred")
 	end)
+
+	-- (moved from the deleted DropperDrops spec, integrator review 2026-12-08)
+	T.test("PenService: a dropper's Drop is never stored: storeDesc says Lost, the pen refuses it", function()
+		local data = { Storage = {} }
+		local player: any = { UserId = 7702, Name = "Drops", Parent = true }
+		local oldGet = rawget(DataService, "get")
+		rawset(DataService, "get", function(p)
+			return if p == player then data else nil
+		end)
+		local ok, err = pcall(function()
+			T.eq(ItemService.storeDesc(player, { K = "Drop", O = "GoldDropper" }), "Lost")
+			local stored = PenService.store(player, { K = "Drop", O = "GoldDropper" })
+			T.falsy(stored, "the pen refuses a Drop")
+			T.eq(#data.Storage, 0)
+		end)
+		rawset(DataService, "get", oldGet)
+		assert(ok, err)
+	end)
 end

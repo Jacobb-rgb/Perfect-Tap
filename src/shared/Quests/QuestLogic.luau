@@ -190,13 +190,15 @@ function QuestLogic.roll(kind: Kind, ctx: Context): { Entry }
 end
 
 --[[
-	A saved list's retired quest ids (QuestConfig.Renamed: the train's went 2026-11-17) take
-	their successor in place before the list is checked, so a list that named one is kept, not
-	rerolled (a reroll would hand claimed quests out again): the successor starts at the
-	player's stats now with its own goal, Claimed kept, the other entries untouched. A
-	successor already in the list leaves the entry for the reroll (never two the same).
-	True when it changed anything.
+	A saved list's retired quest ids (QuestConfig.Renamed: the train's went 2026-11-17, smelting
+	2026-12-06) take a successor in place before the list is checked, so a list that named one
+	is kept, not rerolled (a reroll would hand claimed quests out again): the first candidate
+	not in the list yet (never two the same) starts at the player's stats now with its own goal,
+	Claimed kept, the other entries untouched. With every candidate taken the entry is left for
+	the reroll. True when it changed anything.
 ]]
+local NO_IDS: { string } = {}
+
 local function renameRetired(list: any, ctx: Context): boolean
 	if type(list) ~= "table" then
 		return false
@@ -209,16 +211,17 @@ local function renameRetired(list: any, ctx: Context): boolean
 	end
 	local changed = false
 	for _, entry in list do
-		local newId = if type(entry) == "table" then QuestConfig.Renamed[entry.Id] else nil
-		local def = if newId then QuestConfig.ById[newId] else nil
-		if newId and def and not present[newId] then
-			local goal = QuestLogic.goal(def, ctx.Level, ctx.Income)
-			if goal then
+		local candidates: { string } = (if type(entry) == "table" then QuestConfig.Renamed[entry.Id] else nil) or NO_IDS
+		for _, newId in candidates do
+			local def = QuestConfig.ById[newId]
+			local goal = if def and not present[newId] then QuestLogic.goal(def, ctx.Level, ctx.Income) else nil
+			if def and goal then
 				entry.Id = newId
 				entry.Base = statOf(ctx.Stats, def.Stat)
 				entry.Goal = goal
 				present[newId] = true
 				changed = true
+				break
 			end
 		end
 	end

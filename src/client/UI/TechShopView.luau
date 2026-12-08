@@ -780,6 +780,8 @@ local function machineCard(entry: EconomyConfig.TechItem, state: { [string]: any
 		detail ..= SEP .. slotText
 	end
 	local full = owned >= EconomyConfig.TechShop.MaxOwned
+	-- Auto Miners: the plot's cap reached (placed + in the Build menu), so no BUY (EconomyConfig.techPrice)
+	local minerCap = buys[1].Reason == "MinerLimit"
 	-- the price column shows what the server charges (EconomyConfig.techPrice,
 	-- as the BUY buttons); only a refused quote (MaxOwned) falls back to the list price
 	local first = buys[1]
@@ -794,8 +796,11 @@ local function machineCard(entry: EconomyConfig.TechItem, state: { [string]: any
 		Order = order,
 		Title = shown.Name,
 		Description = machine.Description .. powerNote(shown),
-		Detail = if full then EconomyConfig.TechShop.Reasons.MaxOwned else detail,
-		DetailColor = if full or slotsFull then Theme.Bad elseif owned > 0 or placed > 0 then Theme.Text else Theme.TextDim,
+		Detail = if full
+			then EconomyConfig.TechShop.Reasons.MaxOwned
+			elseif minerCap then EconomyConfig.TechShop.Reasons.MinerLimit
+			else detail,
+		DetailColor = if full or slotsFull or minerCap then Theme.Bad elseif owned > 0 or placed > 0 then Theme.Text else Theme.TextDim,
 		Chip = `{machine.Size[1]}x{machine.Size[2]}`,
 		ChipColor = TechShopView.CategoryColors[machine.Category] or Theme.PanelDark,
 		PriceText = if golemTop then "MAX" else Format.money(unitPrice),
