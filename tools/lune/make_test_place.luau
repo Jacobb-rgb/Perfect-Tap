@@ -4,7 +4,9 @@
 	coins; the elevator floors 4-6 are left to buy in its window). Used for
 	HRA_K_TESTOVANI/*_TEST_vse_odemceno_*.rbxl.
 
-	lune run tools/lune/make_test_place.luau build/TerraForge.rbxl <out.rbxl> [trace] [eggtest]
+	lune run tools/lune/make_test_place.luau build/TerraForge.rbxl <out.rbxl> [trace] [eggtest] [vip] [golems]
+
+	Any number of the options, in any order; an unknown one stops with the usage line.
 
 	"trace" also adds tools/lune/test_place/egg_trace.client.luau: a Studio-only panel that says what blocks the next egg.
 	"eggtest" also adds tools/lune/test_place/egg_selftest.client.luau: in Studio the egg opening plays itself
@@ -20,7 +22,8 @@ local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 
 local src, dst = process.args[1], process.args[2]
-assert(src and dst, "usage: lune run tools/lune/make_test_place.luau <in.rbxl> <out.rbxl>")
+local USAGE = "usage: lune run tools/lune/make_test_place.luau <in.rbxl> <out.rbxl> [trace] [eggtest] [vip] [golems]"
+assert(src and dst, USAGE)
 local game = roblox.deserializePlace(fs.readFile(src))
 local sss = game:GetService("ServerScriptService")
 local script = roblox.Instance.new("Script")
@@ -64,7 +67,14 @@ for _, player in Players:GetPlayers() do
 end
 ]]
 script.Parent = sss
-local extras = { [process.args[3] or ""] = true, [process.args[4] or ""] = true, [process.args[5] or ""] = true }
+-- every option after the two paths (integrator review 2026-12-08: a 4th was dropped before)
+local KNOWN = { trace = true, eggtest = true, vip = true, golems = true }
+local extras: { [string]: boolean } = {}
+for i = 3, #process.args do
+	local option = process.args[i]
+	assert(KNOWN[option], `unknown option "{option}"; {USAGE}`)
+	extras[option] = true
+end
 if extras.trace then
 	local trace = roblox.Instance.new("LocalScript")
 	trace.Name = "TEST_VejceStopa"

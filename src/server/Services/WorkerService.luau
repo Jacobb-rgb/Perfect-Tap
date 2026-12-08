@@ -479,8 +479,8 @@ local function provide(player: Player, data: { [string]: any }, snapshot: { [str
 				Index = floor.Index,
 				Open = WorkerService.reachable(data, mine.Id),
 				MinBlaster = floor.MinBlaster,
-				-- a floor of the elevator not bought yet (the blaster opens it for buying: the
-				-- golem needs only the floor bought, owner 2026-12-08)
+				-- a floor of the elevator not bought yet (the blaster opens it for buying; the
+				-- golem needs the blaster AND the floor bought, owner 2026-12-08: reachable)
 				NeedsTicket = level >= floor.MinBlaster and MineFloors.priceOf(floor.Index) > 0 and not ElevatorService.bought(data, floor.Index),
 			})
 		end

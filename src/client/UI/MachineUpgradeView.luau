@@ -42,6 +42,7 @@ MachineUpgradeView.Reasons = {
 	Bought = "BOUGHT!",
 	NoGolemSlots = "Golem slots full", -- a Golem Worker past your golem slots (Tech shop)
 	MaxGolems = "Every golem owned", -- every Golem Worker there is bought (Tech shop)
+	MinerLimit = `{MachineData.MaxMiners} Auto Miners max`, -- the plot's Auto Miner cap (Tech shop)
 } :: { [string]: string }
 -- studs from the machine's prompt (its reach 10 + 3); the server sells within ShopService.MachineRange (18) of it
 MachineUpgradeView.CloseRange = 13

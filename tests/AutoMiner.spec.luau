@@ -95,6 +95,31 @@ return function(T, Loader)
 		T.truthy(cracks >= 2, "glowing cracks")
 	end)
 
+	T.test("AutoMiner: the shop refuses a miner past the plot's cap (placed + in the Build menu)", function()
+		local entry = EconomyConfig.TechShop.ById[MINER]
+		local data = { MachineInventory = { [MINER] = 2 }, PlacedMachines = {} } :: any
+		for i = 1, 2 do
+			table.insert(data.PlacedMachines, { Id = MINER, X = i * 3, Z = 0, R = 0 })
+		end
+		table.insert(data.PlacedMachines, { Id = CLEANER, X = 20, Z = 0, R = 0 })
+		local price, reason = EconomyConfig.techPrice(entry, data, 1)
+		T.eq(price, MachineData.ById[MINER].Price, "the 5th: 2 placed + 2 waiting + 1")
+		T.eq(reason, nil)
+		price, reason = EconomyConfig.techPrice(entry, data, 2)
+		T.eq(price, nil, "a 6th would never fit on the plot: its coins aren't taken")
+		T.eq(reason, "MinerLimit")
+		T.truthy(EconomyConfig.TechShop.Reasons.MinerLimit, "the shop says why")
+		data.MachineInventory[MINER] = 3
+		T.eq(select(2, EconomyConfig.techPrice(entry, data, 1)), "MinerLimit")
+		-- a client State has Placed, not PlacedMachines: the card agrees with the server
+		local state = { MachineInventory = { [MINER] = 0 }, Placed = data.PlacedMachines } :: any
+		T.eq(EconomyConfig.placedCount(state, MINER), 2)
+		T.eq(EconomyConfig.placedCount(state, CLEANER), 1)
+		-- other machines have no such cap
+		local cleaner = EconomyConfig.TechShop.ById[CLEANER]
+		T.eq(select(2, EconomyConfig.techPrice(cleaner, { MachineInventory = { [CLEANER] = 40 } }, 1)), nil)
+	end)
+
 	T.test("AutoMiner: pairs in a saved layout; offline work at the slower machine's pace into the pen", function()
 		local data = deepCopy(DataTemplate)
 		local entries, miner, cleaner = pairLayout()

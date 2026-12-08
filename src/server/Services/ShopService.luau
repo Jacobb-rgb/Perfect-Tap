@@ -202,7 +202,7 @@ end
 
 ---------------------------------------------------------------- texts
 
--- "Conveyors", "Iron Boxes", "Cleaning Plants"
+-- "Conveyors", "Iron Boxes", "Ore Cleaners"
 function ShopService.plural(name: string): string
 	local last = name:sub(-1)
 	local lastTwo = name:sub(-2)

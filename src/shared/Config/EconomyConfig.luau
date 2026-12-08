@@ -139,6 +139,7 @@ EconomyConfig.TechShop = {
 		AtMachine = "Upgrade it at the machine on your base",
 		NoGolemSlots = WorkerConfig.Reasons.NoGolemSlots, -- a Golem Worker past your golem slots
 		MaxGolems = WorkerConfig.Reasons.MaxGolems, -- every Golem Worker there is bought
+		MinerLimit = `Your plot holds {MachineData.MaxMiners} Auto Miners at most`, -- Placement's cap, at the buy
 	} :: { [string]: string },
 }
 
@@ -214,9 +215,29 @@ function EconomyConfig.inventoryCount(data: { [string]: any }, machineId: string
 	return if type(n) == "number" and n == n and n >= 0 then math.floor(math.min(n, 1e9)) else 0
 end
 
+-- How many machines of a type stand on the save's plot: the server's
+-- PlacedMachines, or a client State's Placed ({ Id, X, Z, R, L? }).
+function EconomyConfig.placedCount(data: { [string]: any }, machineId: string): number
+	local placed = data.PlacedMachines
+	if placed == nil then
+		placed = data.Placed
+	end
+	local n = 0
+	if type(placed) == "table" then
+		for _, entry in placed do
+			if type(entry) == "table" and entry.Id == machineId then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 -- What buying `entry` costs now: a machine times `count` (whole 1..MaxCount,
 -- default 1; the inventory may not go past MaxOwned of that type), or the
--- next level of a levelled item. nil + "BadCount" | "MaxOwned" | "Max".
+-- next level of a levelled item. nil + "BadCount" | "MaxOwned" | "Max" |
+-- "MinerLimit" (Auto Miners: placed + in the Build menu + n past
+-- MachineData.MaxMiners, a plot's cap: a 6th could never be placed).
 function EconomyConfig.techPrice(entry: TechItem, data: { [string]: any }, count: any?): (number?, string?)
 	if entry.Kind == "Machine" then
 		local n = if count == nil then 1 else count
@@ -241,6 +262,12 @@ function EconomyConfig.techPrice(entry: TechItem, data: { [string]: any }, count
 			return nil, "MaxOwned"
 		end
 		local machine = MachineData.ById[id]
+		if
+			machine.Behaviour == "Miner"
+			and EconomyConfig.inventoryCount(data, id) + EconomyConfig.placedCount(data, id) + n > MachineData.MaxMiners
+		then
+			return nil, "MinerLimit"
+		end
 		return machine.Price * n, nil
 	end
 	local level, max = EconomyConfig.techLevel(entry, data)
@@ -254,7 +281,7 @@ end
 -- The server's check of a ShopBuy: techPrice, and for levelled items the
 -- payload's `level` (the level being bought, as shown on the card) must be
 -- exactly the current level + 1 (missing or any other value: nil, "Stale").
--- nil + "BadCount" | "MaxOwned" | "Max" | "Stale" (all in TechShop.Reasons).
+-- nil + "BadCount" | "MaxOwned" | "Max" | "MinerLimit" | "Stale" (all in TechShop.Reasons).
 function EconomyConfig.techQuote(entry: TechItem, data: { [string]: any }, count: any?, level: any?): (number?, string?)
 	local price, reason = EconomyConfig.techPrice(entry, data, count)
 	if price == nil or entry.Prices == nil then
