@@ -386,6 +386,26 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.test("WorkerService: floors 4-6: open for a golem once the floor is bought (it rides the elevator)", function()
+		run(function(w)
+			local id = w.pad.C
+			w.data.BlasterLevel = 10
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), false, "not bought yet")
+			T.eq(w.act("SetFloor", { Id = id, Floor = "SunkenPalace" }).Reason, "MineLocked")
+			w.data.Upgrades.Floors = { SunkenPalace = true }
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), true, "bought: open")
+			T.eq(w.act("SetFloor", { Id = id, Floor = "SunkenPalace" }).Ok, true)
+			T.eq(w.act("Send", { Id = id }).Ok, true, "off it goes, by the elevator")
+			local snapshot = {}
+			WorkerService._test.provide(w.player, w.data, snapshot)
+			T.eq(snapshot.Workers.Mines[4].Open, true, "the window shows it open")
+			-- the floor bought is all it needs (owner 2026-12-08): even a lower blaster level now
+			w.data.BlasterLevel = 1
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), true, "bought: the golem rides there")
+			T.eq(WorkerService.reachable(w.data, "EmberCaves"), false, "floors 1-3 still follow the blaster")
+		end)
+	end)
+
 	T.test("WorkerService: a golem past the slots rests; a packed-up pad ends the trip with its ore", function()
 		run(function(w)
 			-- six golems owned, the pass refunded: golems 5 and 6 rest

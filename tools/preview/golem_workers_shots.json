@@ -322,5 +322,27 @@
    0.5
   ],
   "fov": 48
+ },
+ "golem_plot_four": {
+  "scene": "golem_workers_game",
+  "preset": "Surface",
+  "sunDir": [
+   -0.45,
+   0.6,
+   -0.66
+  ],
+  "shadowExtent": 120,
+  "maxLights": 24,
+  "position": [
+   -74,
+   19,
+   -78
+  ],
+  "target": [
+   -93,
+   3,
+   -78
+  ],
+  "fov": 62
  }
 }

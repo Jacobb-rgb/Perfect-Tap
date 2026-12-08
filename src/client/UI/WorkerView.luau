@@ -127,7 +127,7 @@ function WorkerView.data(golem: any, mines: any, slots: number, owned: number, c
 					Label = name,
 					Sub = if open
 						then `Mine {num(mine.Index)}`
-						elseif mine.NeedsTicket == true then "Buy its elevator ride"
+						elseif mine.NeedsTicket == true then "Buy this floor"
 						else `Blaster {num(mine.MinBlaster)}`,
 					Open = open,
 					Selected = selected,

@@ -597,7 +597,10 @@ local function ensureView(): WorkerView.Refs
 			for _, mine in data.Mines do
 				if mine.Id == b.Id and not mine.Open then
 					Sfx.play("UIDeny")
-					tell(`{mine.Label}: {mine.Sub}`, BAD)
+					-- (a floor of the elevator: bought in the ELEVATOR window, then the golem rides there)
+					tell(if mine.Sub == "Buy this floor"
+						then `Buy {mine.Label} in the ELEVATOR: your golem rides there by itself`
+						else `{mine.Label}: {mine.Sub}`, BAD)
 					return
 				end
 			end

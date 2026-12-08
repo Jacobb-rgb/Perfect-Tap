@@ -1434,7 +1434,7 @@ its ore (`WorkerTrip.pocket`); a rebirth that locks the mine turns the trip home
 
 ### What to test in Studio
 1. Open a Golem Pad's console (E / Y): the window shows the golem, `Golem Slots`, six mines (locked ones grey
-   with "Blaster 5" / "Buy its elevator ride"), the sack and its UPGRADE price.
+   with "Blaster 5" / "Buy this floor"), the sack and its UPGRADE price.
 2. Pick Greystone Quarry, SEND TO WORK: the golem walks off its pad, out to the plot road, north to the rim road,
    down the quarry ramp to its own rock near the Gate (about 30 s) and starts slamming it; chips fly, the rock's
    cracks glow, its sack fills (the bar and the ore in the sack on its back).
@@ -1499,3 +1499,11 @@ luck, selling).
 4. SELL: the first press asks "SURE?", the second sells it; "+$125K" for a Stone golem; its pad is gone. With ore
    in its sack it says to collect first; out working it says to wait until it is home.
 5. With 4 golems a 5th buy is refused; selling one frees the slot.
+
+### Floors 4-6 for golems (owner 2026-12-08)
+Owner: "the golem can go to the lower floors too, the only thing: you must have the floor bought; it rides the
+elevator". `WorkerService.reachable`: floors 1-3 open with the blaster level (as for the player), floors 4-6 need
+only the floor bought (ElevatorService.bought). The golem window says "Buy this floor" on a floor not bought, and
+a tap on it: "Buy Sunken Palace in the ELEVATOR: your golem rides there by itself".
+Studio: buy floor 4 in the ELEVATOR window, open a golem's console: Sunken Palace is open; SEND TO WORK: the golem
+walks to the quarry's elevator, rides down and drills its rock on floor 4.
