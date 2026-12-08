@@ -97,19 +97,13 @@ function WorkerService.slotsFor(player: Player): number
 end
 
 -- Can the save get to the mine `floorId` now (blaster level, floors 4-6 bought)?
--- Floors 1-3 open with the blaster level, as for the player; floors 4-6 (the elevator's) need only
--- to be bought: the golem rides the elevator there itself (owner 2026-12-08: "jedine ... to patro
--- musis mit koupene ... at ten golem klidne jede")
+-- Where the player may go, the golem may go (ElevatorService.ridable): the blaster level opens a
+-- floor, and floors 4-6 must also be bought in the ELEVATOR; the golem then rides the elevator
+-- there itself (owner 2026-12-08: "jenom kdyz ma ten blaster a ma ji koupenou ve vytahu")
 function WorkerService.reachable(data: { [string]: any }, floorId: any): boolean
 	local mine = if type(floorId) == "string" then WorkerConfig.MineById[floorId] else nil
 	local floor = if mine then MineFloors.ById[floorId] else nil
-	if floor == nil then
-		return false
-	end
-	if MineFloors.priceOf(floor.Index) > 0 then
-		return ElevatorService.bought(data, floor.Index)
-	end
-	return ElevatorService.isUnlocked(ElevatorService.blasterLevel(data), floor.Index)
+	return floor ~= nil and ElevatorService.ridable(data, floor.Index)
 end
 
 -- Does golem `id` rest (past the golem slots: a refunded pass)? The lowest Ids work.

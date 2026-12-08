@@ -399,10 +399,10 @@ return function(T, Loader)
 			local snapshot = {}
 			WorkerService._test.provide(w.player, w.data, snapshot)
 			T.eq(snapshot.Workers.Mines[4].Open, true, "the window shows it open")
-			-- the floor bought is all it needs (owner 2026-12-08): even a lower blaster level now
+			-- both are needed (owner 2026-12-08): the blaster for the floor and the floor bought
 			w.data.BlasterLevel = 1
-			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), true, "bought: the golem rides there")
-			T.eq(WorkerService.reachable(w.data, "EmberCaves"), false, "floors 1-3 still follow the blaster")
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), false, "bought, but blaster 1: no")
+			T.eq(WorkerService.reachable(w.data, "EmberCaves"), false, "floors 1-3 follow the blaster")
 		end)
 	end)
 

@@ -1501,9 +1501,10 @@ luck, selling).
 5. With 4 golems a 5th buy is refused; selling one frees the slot.
 
 ### Floors 4-6 for golems (owner 2026-12-08)
-Owner: "the golem can go to the lower floors too, the only thing: you must have the floor bought; it rides the
-elevator". `WorkerService.reachable`: floors 1-3 open with the blaster level (as for the player), floors 4-6 need
-only the floor bought (ElevatorService.bought). The golem window says "Buy this floor" on a floor not bought, and
-a tap on it: "Buy Sunken Palace in the ELEVATOR: your golem rides there by itself".
+Owner: the golem may go to the lower floors only when the player has the blaster for that floor and has bought it
+in the ELEVATOR ("jenom kdyz ma ten blaster a ma ji koupenou ve vytahu"); it rides the elevator there itself.
+`WorkerService.reachable` = `ElevatorService.ridable` (as it was). The golem window says "Buy this floor" on a
+floor whose blaster level the player has but which isn't bought, and a tap on it: "Buy Sunken Palace in the
+ELEVATOR: your golem rides there by itself"; "Blaster 7" etc. when the blaster is too low.
 Studio: buy floor 4 in the ELEVATOR window, open a golem's console: Sunken Palace is open; SEND TO WORK: the golem
 walks to the quarry's elevator, rides down and drills its rock on floor 4.
