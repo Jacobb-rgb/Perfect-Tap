@@ -1443,7 +1443,7 @@ its ore (`WorkerTrip.pocket`); a rebirth that locks the mine turns the trip home
 
 ### What to test in Studio
 1. Open a Golem Pad's console (E / Y): the window shows the golem, `Golem Slots`, six mines (locked ones grey
-   with "Blaster 5" / "Buy its elevator ride"), the sack and its UPGRADE price.
+   with "Blaster 5" / "Buy this floor"), the sack and its UPGRADE price.
 2. Pick Greystone Quarry, SEND TO WORK: the golem walks off its pad, out to the plot road, north to the rim road,
    down the quarry ramp to its own rock near the Gate (about 30 s) and starts slamming it; chips fly, the rock's
    cracks glow, its sack fills (the bar and the ore in the sack on its back).
@@ -1455,3 +1455,65 @@ its ore (`WorkerTrip.pocket`); a rebirth that locks the mine turns the trip home
 7. Floors 4-6 (with the ticket bought): the golem walks to the quarry's elevator, vanishes and appears at the
    floor's elevator, then walks to its rock.
 8. Phone and gamepad: the window fits, B / Backspace closes it, walking away closes it.
+
+## Golem Workers, phases 6-9: Auto Miner, Ore Cleaner, the chain, droppers and smelters out (2026-12-06)
+
+Branch `feat/golem-miner` (from main 19111ca5), for the owner's test and yes before it lands.
+
+New: the **Auto Miner** (MachineData `AutoMiner`, 300K, max 5 on a plot, Speed 8 / 7 / 6 / 5 / 4 / 3 s:
+200K / 3M / 50M / 800M / 12B), MinerService (drills one dirty ore of the deepest floor the owner can reach,
+with the owner's luck, never a secret ore; works only with an Ore Cleaner right in front, else "Needs an Ore
+Cleaner in front"; the ore goes into its saved Out and is handed to the cleaner, one at a time), MinerController
+(the drill turns, the rock's cracks pulse, every ore slides down the chute into the cleaner), WorkerBuilder.miner
+(the owner's mossy stone arch with a drill). The **Ore Cleaner** is the Cleaning Plant retuned: 100K (owner),
+3 / 2.5 / 2 / 1.5 / 1 s (100K / 2M / 40M / 600M), its Quality as before; with nothing in front it puts the clean
+ore straight into the Ore Pen (MachineService.setPenSink), a full pen makes it wait ("Ore Pen full"). One toast
+every 6 s says what went into the pen; offline the pairs work for the podiums' offline hours (`data.AutoMine.At`).
+The **+2 Golem Slots** pass (50 R$, Id 0 until the owner uploads it) is bought from the golem window's "+2 SLOTS".
+
+Removed (owner 2026-11-29): the 7 droppers and the Money Laser are retired (Migrations takes them off plots),
+DropperService, the DROPPERS shop house, its apron, lamps, keeper and client showroom (map v87); the Furnace,
+the Alloy Furnace, the Crusher and the Crystal Extractor are no longer sold (NotSold: the game isn't out, so
+nobody has one), the starter kit is empty, the smelting quests are gone. Ingots and crushed ore stay sellable.
+
+### What to test in Studio
+1. Tech shop: Auto Miner 300K and Ore Cleaner 100K are on sale; no droppers, no Furnace, Crusher, Alloy Furnace
+   or Crystal Extractor. The Studio dev kit places an Auto Miner with its Ore Cleaner in front, and 2 Golem Pads.
+2. An Auto Miner alone says "Needs an Ore Cleaner in front" and does nothing. Put the cleaner in front of it: its
+   drill turns, every 8 s an ore slides down its chute into the cleaner, 3 s later the clean ore is in the Ore Pen
+   and a toast every few seconds says what came in.
+3. Upgrade both at the machine (E / Upgrades): the times drop to 3 s and 1 s; no Bellows row on these two.
+4. A belt in front of the cleaner: the clean ore goes onto the belt instead (old setups keep working).
+5. Fill the Ore Pen: the cleaner says "Ore Pen full" and the miner stops; sell some ore: it goes on.
+6. A 6th Auto Miner can't be placed ("Your plot holds 5 Auto Miners at most").
+7. Leave with a working pair for 10 minutes, rejoin: "While you were away your Auto Miners made N ore".
+8. The lobby: the DROPPERS house, its apron and its two lamps are gone; the lawn there is tidy.
+9. The golem window shows "+2 SLOTS" with 4 slots; pressing it says the pass is coming soon (Id 0).
+
+### Golem rarities (owner 2026-12-06, his yes to the proposal), on the same branch
+Four kinds, each its own Golem Pad in the Tech shop (money only): **Stone** 250K (5 s an ore, walks 1x), **Lava**
+5M (4 s, 1.25x, +10 % ore luck), **Crystal** 100M (3 s, 1.5x, +25 %), **Royal** 2.5B (2 s, 2x, +50 %). The old
+price that climbed with every golem is gone; the slots stay 4 (+2 with the pass) for all kinds together; only the
+sack is upgraded. A golem saved before the kinds is a Stone golem. **SELL** in the golem window (home, empty sack,
+a second press confirms) gives back half its kind's price (a refund, not income) and takes its pad and record
+away. Each kind has its own look (WorkerBuilder.restyle: lava crust, crystal shards, a gold crown) and its pad's
+rune ring glows in its colour. Tests: Workers.spec (kinds, prices, records per kind), WorkerTrips.spec (speeds,
+luck, selling).
+
+#### What to test in Studio (rarities)
+1. Tech shop: four golem cards (Stone 250K, Lava 5M, Crystal 100M, Royal 2.5B), each "Golem Slots: x / 4".
+2. Buy one of each, place them: each golem has its own look, each pad's ring its colour.
+3. Send a Stone and a Royal golem to the quarry together: the Royal one gets there in half the time, drills an ore
+   every 2 s (the window says "2 s an ore · walks 2x · +50% luck") and is home first.
+4. SELL: the first press asks "SURE?", the second sells it; "+$125K" for a Stone golem; its pad is gone. With ore
+   in its sack it says to collect first; out working it says to wait until it is home.
+5. With 4 golems a 5th buy is refused; selling one frees the slot.
+
+### Floors 4-6 for golems (owner 2026-12-08)
+Owner: the golem may go to the lower floors only when the player has the blaster for that floor and has bought it
+in the ELEVATOR ("jenom kdyz ma ten blaster a ma ji koupenou ve vytahu"); it rides the elevator there itself.
+`WorkerService.reachable` = `ElevatorService.ridable` (as it was). The golem window says "Buy this floor" on a
+floor whose blaster level the player has but which isn't bought, and a tap on it: "Buy Sunken Palace in the
+ELEVATOR: your golem rides there by itself"; "Blaster 7" etc. when the blaster is too low.
+Studio: buy floor 4 in the ELEVATOR window, open a golem's console: Sunken Palace is open; SEND TO WORK: the golem
+walks to the quarry's elevator, rides down and drills its rock on floor 4.

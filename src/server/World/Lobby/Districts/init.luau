@@ -13,7 +13,6 @@
 	  HallOfFame     Board1..Board5 (tag Leaderboard, attribute Board)  Hall
 	  GuildBoard     Forgekeepers' notice board (tag GuildBoard)        here
 	  FossilDig      dig site with a dinosaur skeleton (tag FossilDig)  Dig
-	  DroppersHouse  the DROPPERS shop house (tag DropperCounter)      Droppers
 	  BackpackStall  the BACKPACKS shop (tag BackpackCounter)           Backpacks
 	  (the ROCK SCANNER went 2026-10-24, owner: the Ore Codex opens from the side menu)
 
@@ -37,7 +36,6 @@ local Enchant = require(script.Enchant)
 local Backpacks = require(script.Backpacks)
 local Hall = require(script.Hall)
 local Dig = require(script.Dig)
-local Droppers = require(script.Droppers)
 
 local Districts = {}
 
@@ -115,7 +113,7 @@ function Districts.build(parent: Model, rng: Rng.Rng)
 	Hall.build(parent, rng)
 	guildBoard(parent, rng)
 	Dig.build(parent, rng)
-	Droppers.build(parent, rng)
+	-- (the DROPPERS house went with the droppers 2026-12-06: the Auto Miner replaced them)
 end
 
 return Districts

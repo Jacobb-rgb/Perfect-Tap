@@ -208,7 +208,8 @@ function MachineUpgradeView.rows(placedId: string, state: any, coins: number): {
 			end
 		end
 	end
-	if (machine.Time or 0) > 0 then
+	-- (the Auto Miner and the Ore Cleaner keep the owner's own times: no Bellows)
+	if (machine.Time or 0) > 0 and not machine.SpeedTimes then
 		local entry = EconomyConfig.techItem("Bellows")
 		if entry then
 			local level, max = EconomyConfig.techLevel(entry, safe)

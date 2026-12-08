@@ -1046,6 +1046,17 @@ local function looseNow(owner: number): number
 	return n :: number
 end
 
+-- where a PenSink machine's items go when nothing stands in front (MinerService: the Ore Pen)
+local penSink: ((PlacedMachine, Desc) -> boolean)? = nil
+
+--[[
+	Sets the sink of the PenSink machines (the Ore Cleaner): `sink(machine, desc)`
+	stores the item for the machine's owner and returns true, or false (full).
+]]
+function MachineService.setPenSink(sink: ((PlacedMachine, Desc) -> boolean)?)
+	penSink = sink
+end
+
 local function blockedBy(machine: PlacedMachine, reason: string, quiet: boolean?): (EmitResult, ItemService.ItemRecord?, string?)
 	if not quiet then
 		MachineService.showBlocked(machine, reason)
@@ -1094,6 +1105,17 @@ function MachineService.emit(machine: PlacedMachine, desc: Desc, quiet: boolean?
 				end
 				return blockedBy(machine, "OutputBlocked", quiet)
 			end
+		end
+	end
+	-- the Ore Cleaner (MachineData PenSink): nothing at all in front (no belt, no machine)
+	-- puts the item straight into the owner's Ore Pen, else it waits ("PenFull")
+	if machine.Info.PenSink and penSink then
+		local target = if ox and oz then MachineService.atCell(machine.PlotId, ox, oz, machine.L) else nil
+		if target == nil then
+			if penSink(machine, desc) then
+				return "Handed", nil, nil
+			end
+			return blockedBy(machine, "PenFull", quiet)
 		end
 	end
 	if looseNow(owner) >= GameConfig.MaxLooseItemsPerPlayer - GameConfig.LooseHeadroom then

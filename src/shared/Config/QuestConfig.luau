@@ -93,17 +93,7 @@ QuestConfig.Daily = {
 		Weight = 0.6,
 		Paint = "Teal",
 	},
-	{
-		Id = "Smelt",
-		Icon = "ingot_gold",
-		Stat = "IngotsSmelted",
-		Text = "Smelt %s ingots",
-		Short = "FACTORY",
-		Amount = 12,
-		Growth = 0.08,
-		MinLevel = 2,
-		Paint = "Yellow",
-	},
+	-- ("Smelt", smelt ingots: gone with the smelters 2026-12-06; a list holding it rerolls, QuestLogic)
 	{
 		Id = "Sell",
 		Icon = "coins",
@@ -200,17 +190,7 @@ QuestConfig.Weekly = {
 		Weight = 0.6,
 		Paint = "Teal",
 	},
-	{
-		Id = "WSmelt",
-		Icon = "ingot_gold",
-		Stat = "IngotsSmelted",
-		Text = "Smelt %s ingots",
-		Short = "FACTORY",
-		Amount = 120,
-		Growth = 0.08,
-		MinLevel = 2,
-		Paint = "Yellow",
-	},
+	-- ("WSmelt", smelt ingots: gone with the smelters 2026-12-06; a list holding it rerolls, QuestLogic)
 	{
 		Id = "WSell",
 		Icon = "coins",

@@ -73,6 +73,10 @@ export type Data = {
 	Main: "Send" | "Recall",
 	MainEnabled: boolean,
 	CollectEnabled: boolean,
+	Stats: string, -- its kind's speeds and luck
+	SellPrice: number,
+	SellEnabled: boolean, -- home with an empty sack
+	PassOffer: boolean, -- the "+2 SLOTS" pass button (WorkerConfig.PassPerk not owned)
 	Note: string,
 }
 
@@ -95,6 +99,7 @@ end
 ]]
 function WorkerView.data(golem: any, mines: any, slots: number, owned: number, coins: number, now: number): Data
 	local state = if type(golem.State) == "string" and S[golem.State] then golem.State else S.Idle
+	local kind = WorkerConfig.kind(golem.Kind)
 	local look = WorkerView.StateLook[state]
 	local capacity = math.max(1, num(golem.Capacity))
 	local load = math.clamp(num(golem.Load), 0, capacity)
@@ -122,7 +127,7 @@ function WorkerView.data(golem: any, mines: any, slots: number, owned: number, c
 					Label = name,
 					Sub = if open
 						then `Mine {num(mine.Index)}`
-						elseif mine.NeedsTicket == true then "Buy its elevator ride"
+						elseif mine.NeedsTicket == true then "Buy this floor"
 						else `Blaster {num(mine.MinBlaster)}`,
 					Open = open,
 					Selected = selected,
@@ -149,12 +154,12 @@ function WorkerView.data(golem: any, mines: any, slots: number, owned: number, c
 	elseif state == S.Idle then
 		note = `Ready for {chosenName}`
 	elseif state == S.Mining then
-		note = `Drilling in {chosenName}: one ore every {WorkerConfig.DrillSeconds}s`
+		note = `Drilling in {chosenName}: one ore every {WorkerConfig.drillSeconds(golem.Kind)}s`
 	else
 		note = look.Text
 	end
 	return {
-		Title = `GOLEM WORKER #{num(golem.Id)}`,
+		Title = `{string.upper(kind.Name)} #{num(golem.Id)}`,
 		StateText = look.Text,
 		StatePaint = look.Paint,
 		Progress = progress,
@@ -170,6 +175,12 @@ function WorkerView.data(golem: any, mines: any, slots: number, owned: number, c
 		Main = if home then "Send" else "Recall",
 		MainEnabled = if home then (placed and not rests and chosenName ~= "" and load < capacity) else true,
 		CollectEnabled = home and load > 0,
+		Stats = `{kind.DrillSeconds} s an ore · walks {kind.Walk}x{if kind.Luck > 0
+			then ` · +{math.floor(kind.Luck * 100 + 0.5)}% luck`
+			else ""}`,
+		SellPrice = WorkerConfig.sellPrice(kind.Id),
+		SellEnabled = home and load == 0,
+		PassOffer = slots < WorkerConfig.BaseSlots + WorkerConfig.PassSlots,
 		Note = note,
 	}
 end
@@ -186,6 +197,7 @@ export type Refs = {
 	Close: TextButton,
 	State: Frame,
 	Slots: TextLabel,
+	Pass: TextButton,
 	Progress: Frame,
 	Mines: { MineButton },
 	Sack: Frame,
@@ -193,6 +205,8 @@ export type Refs = {
 	UpgradeNext: TextLabel,
 	Main: TextButton,
 	Collect: TextButton,
+	Sell: TextButton,
+	Stats: TextLabel,
 	Note: TextLabel,
 	Data: Data?,
 }
@@ -225,7 +239,7 @@ function WorkerView.build(): Refs
 		ZIndex = 3,
 	}, window.Body)
 
-	local state = Pop.chip(body, "Resting", "Slate", Vector2.new(250, 40), { Name = "State" })
+	local state = Pop.chip(body, "Resting", "Slate", Vector2.new(210, 40), { Name = "State" })
 	local slots = Pop.text(body, "", 20, {
 		Name = "Slots",
 		AnchorPoint = Vector2.new(1, 0),
@@ -233,6 +247,12 @@ function WorkerView.build(): Refs
 		Size = UDim2.fromOffset(280, 30),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 6,
+	})
+	-- the +2 Golem Slots pass (50 R$), bought right here (StoreConfig.SoldElsewhere)
+	local pass = Pop.button(body, "+2 SLOTS", "Purple", Vector2.new(124, 40), {
+		Name = "Pass",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
 	})
 	local progress = Pop.bar(body, 0, "Lime", Vector2.new(572, 36), "", { Name = "Progress", Position = UDim2.fromOffset(0, 50) })
 
@@ -294,14 +314,29 @@ function WorkerView.build(): Refs
 		ZIndex = 6,
 	})
 
-	local main = Pop.button(body, "SEND TO WORK", "Green", Vector2.new(280, 70), {
+	local main = Pop.button(body, "SEND TO WORK", "Green", Vector2.new(228, 70), {
 		Name = "Main",
 		Position = UDim2.fromOffset(0, 384),
 	})
-	local collect = Pop.button(body, "COLLECT ORE", "Yellow", Vector2.new(280, 70), {
+	local collect = Pop.button(body, "COLLECT ORE", "Yellow", Vector2.new(228, 70), {
 		Name = "Collect",
+		Position = UDim2.fromOffset(238, 384),
+	})
+	-- sell it for half its kind's price (owner 2026-12-06): a second press confirms
+	local sell = Pop.button(body, "SELL", "Red", Vector2.new(96, 70), {
+		Name = "Sell",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 384),
+	})
+	-- its kind's speeds, under the mines
+	local stats = Pop.text(body, "", 17, {
+		Name = "Stats",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 100),
+		Size = UDim2.fromOffset(360, 26),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Color3.fromRGB(230, 236, 246),
+		ZIndex = 6,
 	})
 	local note = Pop.text(body, "", 19, {
 		Name = "Note",
@@ -336,6 +371,7 @@ function WorkerView.build(): Refs
 		Close = closeHit,
 		State = state,
 		Slots = slots,
+		Pass = pass,
 		Progress = progress,
 		Mines = mines,
 		Sack = sack,
@@ -343,6 +379,8 @@ function WorkerView.build(): Refs
 		UpgradeNext = upgradeNext,
 		Main = main,
 		Collect = collect,
+		Sell = sell,
+		Stats = stats,
 		Note = note,
 		Data = nil,
 	}
@@ -363,6 +401,8 @@ function WorkerView.fill(refs: Refs, data: Data)
 	labelText(refs.State, data.StateText)
 	Pop.repaint(refs.State, data.StatePaint)
 	refs.Slots.Text = data.Slots
+	refs.Pass.Visible = data.PassOffer
+	refs.Slots.Position = if data.PassOffer then UDim2.new(1, -134, 0, 6) else UDim2.new(1, 0, 0, 6)
 	Pop.setBar(refs.Progress, data.Progress, data.ProgressText)
 	for k, b in refs.Mines do
 		local mine = data.Mines[k]
@@ -385,7 +425,14 @@ function WorkerView.fill(refs: Refs, data: Data)
 	labelText(refs.Main, if data.Main == "Send" then "SEND TO WORK" else "CALL BACK")
 	Pop.repaint(refs.Main, if not data.MainEnabled then PopTheme.Gray elseif data.Main == "Send" then "Green" else "Orange")
 	Pop.repaint(refs.Collect, if data.CollectEnabled then "Yellow" else PopTheme.Gray)
+	Pop.repaint(refs.Sell, if data.SellEnabled then "Red" else PopTheme.Gray)
+	refs.Stats.Text = data.Stats
 	refs.Note.Text = data.Note
+end
+
+-- A Pop button's text ("SELL" / "SURE?").
+function WorkerView.setButtonText(button: GuiObject, text: string)
+	labelText(button, text)
 end
 
 -- A message on the note line (a refusal, "+25 ore").

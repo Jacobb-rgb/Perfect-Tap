@@ -13,10 +13,13 @@ local UiExport = require("./uiexport")
 
 local Preview = {}
 
-local function posed(Loader: any, parent: any, root: any, pose: string, t: number, fill: number)
+local function posed(Loader: any, parent: any, root: any, pose: string, t: number, fill: number, look: string?)
 	local WorkerBuilder = Loader.requirePath("ReplicatedStorage.Shared.Builders.WorkerBuilder")
 	local WorkerPose = Loader.requirePath("ReplicatedStorage.Shared.Workers.WorkerPose")
 	local golem = WorkerBuilder.golem(fill)
+	if look then
+		WorkerBuilder.restyle(golem, look)
+	end
 	local rig = WorkerPose.rig(golem)
 	local frames = WorkerPose.frames(rig, root, pose, t)
 	for i, part in rig.Parts do
@@ -39,37 +42,40 @@ function Preview.buildWorld(Loader: any, parent: any)
 	local plot = WorldLayout.Plots[4]
 	local plotCF = WorldLayout.plotCFrame(plot)
 	local homes = {}
-	for i, cell in { { 2, 2 }, { 5, 2 }, { 8, 2 } } do
-		local pad = MachineBuilder.build("GolemPad")
-		local at = plotCF * Grid.localCFrame("GolemPad", cell[1], cell[2], 0)
+	-- four pads, one of each kind (owner 2026-12-06): Stone, Lava, Crystal, Royal
+	local kinds = { { "GolemPad", nil }, { "GolemPadLava", "Lava" }, { "GolemPadCrystal", "Crystal" }, { "GolemPadRoyal", "Royal" } }
+	for i, cell in { { 2, 2 }, { 5, 2 }, { 8, 2 }, { 11, 2 } } do
+		local kind = kinds[i]
+		local pad = MachineBuilder.build(kind[1])
+		local at = plotCF * Grid.localCFrame(kind[1], cell[1], cell[2], 0)
 		pad:PivotTo(at)
 		pad.Parent = root
 		local home = at * pad.PrimaryPart:FindFirstChild("Home").CFrame
 		homes[i] = home
 		if i == 1 then
-			posed(Loader, root, home, "Idle", 0.3, 0)
+			posed(Loader, root, home, "Idle", 0.3, 0, kind[2])
 		elseif i == 2 then
-			posed(Loader, root, home, "Wait", 1.1, 1)
+			posed(Loader, root, home, "Wait", 1.1, 1, kind[2])
 		end
 	end
 	-- the third pad's golem is out: two on the way (one going, one coming home full), one drilling
 	local route = WorkerRoutes.route(homes[3].Position, "Quarry", 3)
 	local p, facing = WorkerRoutes.at(route, 0.18)
-	posed(Loader, root, CF.lookAt(p, p + facing), "Walk", 0.2, 0.1)
+	posed(Loader, root, CF.lookAt(p, p + facing), "Walk", 0.2, 0.1, "Crystal")
 	local q, back = WorkerRoutes.at(route, 0.62)
-	posed(Loader, root, CF.lookAt(q, q - back), "Walk", 0.55, 1)
+	posed(Loader, root, CF.lookAt(q, q - back), "Walk", 0.55, 1, "Royal")
 	local rockAt, stand = WorkerRoutes.deposit("Quarry", 3)
 	local rock = WorkerBuilder.deposit()
 	rock:PivotTo(CF.new(rockAt))
 	WorkerBuilder.setDeposit(rock, 0.8)
 	rock.Parent = root
-	posed(Loader, root, stand, "Mine", 0.6, 0.5)
+	posed(Loader, root, stand, "Mine", 0.6, 0.5, "Crystal")
 	-- a second golem at the next spot, mid-slam
 	local rock2At, stand2 = WorkerRoutes.deposit("Quarry", 4)
 	local rock2 = WorkerBuilder.deposit()
 	rock2:PivotTo(CF.new(rock2At) * CF.Angles(0, 1.2, 0))
 	rock2.Parent = root
-	posed(Loader, root, stand2, "Mine", 0.84, 0.2)
+	posed(Loader, root, stand2, "Mine", 0.84, 0.2, "Royal")
 end
 
 function Preview.build(Loader: any): { [string]: any }
@@ -85,7 +91,7 @@ function Preview.build(Loader: any): { [string]: any }
 		{ Id = "StormglassRift", Name = "Stormglass Rift", Index = 5, Open = false, MinBlaster = 8 },
 		{ Id = "HeartstoneCore", Name = "Heartstone Core", Index = 6, Open = false, MinBlaster = 9 },
 	}
-	local golem = { Id = 2, State = "Mining", Capacity = 50, Load = 24, Sack = 2, Floor = "EmberCaves", Placed = true, Since = 0, Until = 0 }
+	local golem = { Id = 2, Kind = "Lava", State = "Mining", Capacity = 50, Load = 24, Sack = 2, Floor = "EmberCaves", Placed = true, Since = 0, Until = 0 }
 	local data = WorkerView.data(golem, mines, 4, 3, 2.4e6, 60)
 
 	local function hud(uiScale: number): any

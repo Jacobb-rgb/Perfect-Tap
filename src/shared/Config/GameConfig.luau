@@ -17,13 +17,13 @@ local GRID_GROW = PLOT_CELLS - 12
 -- Studio-only test layout (MachineService adds it once, together with the
 -- StarterKit, and only in Studio sessions whose saves live in memory).
 -- Set it to false to switch it off.
+-- (2026-12-06: an Auto Miner with its Ore Cleaner right in front, and two golems' pads to place)
 local STUDIO_DEV_KIT: DevKit | false = {
 	Layout = {
-		{ Id = "Crusher", X = 4 + GRID_SHIFT, Z = 9 + GRID_GROW, R = 0 },
-		{ Id = "AutoCleaner", X = 0 + GRID_SHIFT, Z = 10 + GRID_GROW, R = 0 },
-		{ Id = "ClayFurnace", X = 10 + GRID_SHIFT, Z = 8 + GRID_GROW, R = 0 }, -- clear of the starter Crusher
+		{ Id = "AutoMiner", X = 4 + GRID_SHIFT, Z = 9 + GRID_GROW, R = 0 },
+		{ Id = "AutoCleaner", X = 4 + GRID_SHIFT, Z = 7 + GRID_GROW, R = 0 },
 	},
-	Inventory = { Conveyor = 24, ClayFurnace = 1 },
+	Inventory = { Conveyor = 24, GolemPad = 2 },
 }
 
 local GameConfig = {

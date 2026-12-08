@@ -108,14 +108,9 @@ return function(T, Loader)
 		local pen = BaseLayout.Pen.Area
 		T.lt(pen.Center.X - pen.Size.X / 2 + HALF + 1, 2.5, "the left yard wall closes the pen")
 		T.near(pen.Center.X + pen.Size.X / 2, -1, 1e-9, "the pen's right edge stays")
-		-- the starter kit keeps its plot-local x and its distance from the back wall (the
-		-- Furnace first; the Cleaning Station that stood 4 cells left of it is the yard's now)
-		local kit = MachineData.StarterKit
-		T.eq(kit[1].Id, "ClayFurnace")
-		T.eq(-HALF + kit[1].X * CELL, 8, "starter kit x")
-		T.eq(2 * HALF - kit[1].Z * CELL, 32, "starter kit from the back wall")
-		T.eq(kit[2].Id, "Crusher")
-		T.eq(kit[2].X, kit[1].X, "the Crusher right behind the Furnace")
+		-- the starter kit is empty since the Furnace and the Crusher left the game (2026-12-06):
+		-- new players start with their yard's Cleaning Station
+		T.eq(#MachineData.StarterKit, 0, "no starter machines")
 		T.eq(BaseLayout.Foundry, nil, "no Foundry in the yard (owner 2026-10-24)")
 		T.eq(BaseLayout.FoundryIntake, nil)
 	end)
@@ -342,7 +337,7 @@ return function(T, Loader)
 	T.test("Step 3: the Cleaning Plant's quality levels", function()
 		local plant = MachineData.ById.AutoCleaner
 		T.eq(plant.Id, "AutoCleaner", "the id stays")
-		T.eq(plant.Name, "Cleaning Plant")
+		T.eq(plant.Name, "Ore Cleaner") -- (the Cleaning Plant until 2026-11-30: the Auto Miner's cleaner)
 		local levels = plant.QualityLevels
 		T.eq(#levels, 6, "levels 0..5")
 		T.eq(MachineData.upgradeMax("AutoCleaner", "Quality"), #levels - 1, "one Quality price per level above 0")
@@ -402,6 +397,7 @@ return function(T, Loader)
 			FusionReactor = true,
 			RestorationTable = true, -- cleans relics faster
 			Conveyor = true, -- the one belt's levels (owner 2026-11-07)
+			AutoMiner = true, -- the owner's 8 s .. 3 s (2026-11-30)
 		}
 		for _, machine in MachineData.List do
 			local upgrades = machine.Upgrades
@@ -600,7 +596,7 @@ return function(T, Loader)
 		T.lt(price("ClayFurnace"), price("Crusher"))
 		T.lt(price("Crusher"), price("IronBox"))
 		T.lt(price("IronBox"), price("AutoCleaner"))
-		T.lt(price("AutoCleaner"), (MachineData.ById.ClayFurnace.Upgrades :: any).Tier[2], "the Blast tier of the Furnace")
+		T.lt(price("AutoCleaner"), price("AutoMiner"), "the Ore Cleaner costs less than its Auto Miner")
 		for id in MachineData.Retired do
 			T.lt(80, MachineData.ById[id].Order, id .. " sorts after everything sold")
 		end
@@ -767,7 +763,7 @@ return function(T, Loader)
 		data.MachineInventory.Conveyor = cap
 		T.eq(select(2, EconomyConfig.techPrice(belt, data)), "MaxOwned", "a full stack buys nothing")
 		-- other types and broken counts
-		T.eq(EconomyConfig.techQuote(EconomyConfig.techItem("Crusher"), data, 20), MachineData.ById.Crusher.Price * 20)
+		T.eq(EconomyConfig.techQuote(EconomyConfig.techItem("IronBox"), data, 20), MachineData.ById.IronBox.Price * 20)
 		for _, broken in { "999" :: any, 0 / 0, -5, {} } do
 			data.MachineInventory.Conveyor = broken
 			T.eq(EconomyConfig.inventoryCount(data, "Conveyor"), 0, "broken count " .. tostring(broken))

@@ -194,22 +194,24 @@ return function(T, Loader)
 				T.truthy(ox >= 0 and oz >= 0 and ox < CELLS and oz < CELLS, e.Id .. " output on the plot")
 				local into = occupied[Grid.key(ox, oz)]
 				if into then
-					local output = MachineData.ById[e.Id].Output :: string
+					-- (the Auto Miner makes dirty ore: MinerService)
+					local output = if e.Id == "AutoMiner" then "Raw" else MachineData.ById[e.Id].Output :: string
 					local accepts = MachineData.ById[into.Id].Accepts
 					T.truthy(accepts and accepts[output], `{e.Id} feeds {into.Id}, which takes {output}`)
 				end
 			end
 		end
-		local crusher, furnace
+		-- the dev kit's Auto Miner hands its ore to the Ore Cleaner right in front of it
+		local miner, cleaner
 		for _, e in entries do
-			if e.Id == "Crusher" and not crusher then
-				crusher = e
-			elseif e.Id == "ClayFurnace" and not furnace then
-				furnace = e
+			if e.Id == "AutoMiner" and not miner then
+				miner = e
+			elseif e.Id == "AutoCleaner" and not cleaner then
+				cleaner = e
 			end
 		end
-		local cx, cz = Grid.outputCell("Crusher", crusher.X, crusher.Z, crusher.R)
-		T.eq(occupied[Grid.key(cx :: number, cz :: number)], furnace, "the starter Crusher drops its piles into the Furnace")
+		local mx, mz = Grid.outputCell("AutoMiner", miner.X, miner.Z, miner.R)
+		T.eq(occupied[Grid.key(mx :: number, mz :: number)], cleaner, "the dev kit's Auto Miner feeds its Ore Cleaner")
 		local data = { PlacedMachines = entries, MachineInventory = {}, Storage = {} }
 		T.eq(#Placement.sanitize(data), 0, "nothing displaced")
 	end)

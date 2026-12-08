@@ -756,6 +756,8 @@ return function(T, Loader)
 		w.data[w.player] = (function()
 			local data = newData()
 			data.StarterKitGiven = false
+			-- (the StarterKit's Crusher was the case until the kit went empty, 2026-12-06)
+			data.PlacedMachines = { { Id = "IronBox", X = 4, Z = 4, R = 0 } }
 			return data
 		end)()
 		local layouts = 0
@@ -768,13 +770,13 @@ return function(T, Loader)
 		end)
 		T.eq(layouts, 1, "spawn layout")
 		local seen = {}
-		MachineService.register("Crusher", {
+		MachineService.register("IronBox", {
 			spawned = function(m)
 				table.insert(seen, m)
 			end,
 		})
-		T.eq(#seen, 1, "the StarterKit Crusher got the spawned hook")
-		T.eq(seen[1].Id, "Crusher", "crusher")
+		T.eq(#seen, 1, "the placed Iron Box got the spawned hook")
+		T.eq(seen[1].Id, "IronBox", "iron box")
 		settle(function()
 			return layouts >= 2
 		end)

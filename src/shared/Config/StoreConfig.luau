@@ -568,9 +568,16 @@ function StoreConfig.keysOf(spec: CardSpec): { string }
 end
 
 -- Is `key` sold in the Shop? (StoreService only prompts these.)
+-- products sold outside the STORE window, from their own place in the game (the Golem
+-- Worker window's "+2 SLOTS": WorkerView)
+StoreConfig.SoldElsewhere = { WorkerSlots = true } :: { [string]: boolean }
+
 function StoreConfig.sells(key: any): boolean
 	if type(key) ~= "string" then
 		return false
+	end
+	if StoreConfig.SoldElsewhere[key] then
+		return true
 	end
 	for _, spec in StoreConfig.Cards do
 		if table.find(spec.Keys, key) or (spec.Options and table.find(spec.Options, key)) then

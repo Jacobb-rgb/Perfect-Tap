@@ -41,6 +41,7 @@ local WorkerBuilder = require(Shared.Builders.WorkerBuilder)
 local WorkerPose = require(Shared.Workers.WorkerPose)
 local WorkerRoutes = require(Shared.Workers.WorkerRoutes)
 local Net = require(Shared.Net)
+local Format = require(Shared.Util.Format)
 local WorkerView = require(script.Parent.Parent.UI.WorkerView)
 local Sfx = require(script.Parent.Parent.Effects.Sfx)
 local Vfx = require(script.Parent.Parent.Effects.Vfx)
@@ -96,7 +97,7 @@ type Entry = {
 
 local entries: { [Model]: Entry } = {}
 local folder: Folder? = nil
-local template: Model? = nil
+local templates: { [string]: Model } = {} -- one cached build per golem kind
 local lastWarn = -math.huge
 local rayParams: RaycastParams? = nil
 
@@ -114,12 +115,18 @@ local function getFolder(): Folder
 	return made
 end
 
--- A new golem: a clone of the one cached build (WorkerBuilder.golem).
-local function newGolem(): Model
-	local built = template
+-- A new golem of `kindId`: a clone of that kind's one cached build (WorkerBuilder.golem,
+-- restyled to the kind's look).
+local function newGolem(kindId: string): Model
+	local kind = WorkerConfig.kind(kindId)
+	local built = templates[kind.Id]
 	if not built then
-		built = WorkerBuilder.golem(0)
-		template = built
+		local made = WorkerBuilder.golem(0)
+		if kind.Look then
+			WorkerBuilder.restyle(made, kind.Look)
+		end
+		templates[kind.Id] = made
+		built = made
 	end
 	return (built :: Model):Clone()
 end
@@ -279,7 +286,7 @@ local function ensureRock(entry: Entry, floorId: string, spot: number)
 end
 
 local function build(entry: Entry)
-	local golem = newGolem()
+	local golem = newGolem(tostring(entry.Pad:GetAttribute("Kind") or WorkerConfig.DefaultKind))
 	entry.Golem = golem
 	entry.Rig = WorkerPose.rig(golem)
 	entry.Frames = {}
@@ -419,6 +426,7 @@ local pending: { [string]: number } = {} -- op -> give up at (os.clock)
 local message: { Text: string, Color: Color3, Until: number }? = nil
 local tickConnection: RBXScriptConnection? = nil
 local nextTick = 0
+local sellArmedUntil = 0 -- the SELL press that asked "SURE?" holds until then (os.clock)
 
 function WorkerController.isOpen(): boolean
 	return shown
@@ -517,6 +525,8 @@ local function onResult(payload: any)
 			tell("Off to work!", GOOD)
 		elseif op == "Recall" then
 			tell("Coming home", GOOD)
+		elseif op == "Sell" then
+			Sfx.play("CoinBurst")
 		else
 			refresh()
 		end
@@ -587,7 +597,10 @@ local function ensureView(): WorkerView.Refs
 			for _, mine in data.Mines do
 				if mine.Id == b.Id and not mine.Open then
 					Sfx.play("UIDeny")
-					tell(`{mine.Label}: {mine.Sub}`, BAD)
+					-- (a floor of the elevator: bought in the ELEVATOR window, then the golem rides there)
+					tell(if mine.Sub == "Buy this floor"
+						then `Buy {mine.Label} in the ELEVATOR: your golem rides there by itself`
+						else `{mine.Label}: {mine.Sub}`, BAD)
 					return
 				end
 			end
@@ -618,6 +631,35 @@ local function ensureView(): WorkerView.Refs
 		else
 			Sfx.play("UIDeny")
 			tell(data.Note, BAD)
+		end
+	end)
+	view.Pass.Activated:Connect(function()
+		-- the +2 Golem Slots pass: the server prompts the purchase (StoreService, Receipts)
+		Net.send("StoreAction", "Buy", { Key = "WorkerSlots" })
+		Sfx.play("UIClick")
+		tell("+2 Golem Slots: 6 golems instead of 4", GOOD)
+	end)
+	view.Sell.Activated:Connect(function()
+		local data = view.Data
+		if not data or not data.SellEnabled then
+			Sfx.play("UIDeny")
+			tell(WorkerConfig.Reasons.CollectFirst, BAD)
+			return
+		end
+		if os.clock() < sellArmedUntil then
+			sellArmedUntil = 0
+			WorkerView.setButtonText(view.Sell, "SELL")
+			request("Sell")
+		else
+			-- the first press only asks: a golem is never sold by one stray tap
+			sellArmedUntil = os.clock() + 3
+			WorkerView.setButtonText(view.Sell, "SURE?")
+			tell(`Sell it for {Format.money(data.SellPrice)}? Press SELL again`, BAD)
+			task.delay(3.1, function()
+				if os.clock() >= sellArmedUntil then
+					WorkerView.setButtonText(view.Sell, "SELL")
+				end
+			end)
 		end
 	end)
 	view.Collect.Activated:Connect(function()

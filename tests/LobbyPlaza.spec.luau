@@ -1088,15 +1088,9 @@ return function(T, Loader)
 			T.truthy(glow.CFrame.Position.Y > spec.Height - 0.5, "the head sits at the top of the arm")
 			T.truthy(glow.CFrame.Position.Y > 5.5, "above head height")
 			local headAt = Vector3.new(glow.CFrame.Position.X, 0, glow.CFrame.Position.Z)
-			if road == "DroppersApron" then
-				-- (the two lamps either side of the DROPPERS apron lean over toward it)
-				local apron = LobbyLayout.DroppersApron
-				local center = Vector3.new(apron.Center.X, 0, apron.Center.Z)
-				T.lt((headAt - center).Magnitude, (p - center).Magnitude, `{lamp:GetFullName()} leans over toward the apron`)
-			else
-				local strip = Common.strip(road)
-				T.lt(LobbyLayout.distanceToStrip(strip.From, strip.To, strip.Width, headAt), 0.01, `{lamp:GetFullName()} hangs over {road}`)
-			end
+			-- (the DROPPERS apron's two lamps went with its house, 2026-12-06)
+			local strip = Common.strip(road)
+			T.lt(LobbyLayout.distanceToStrip(strip.From, strip.To, strip.Width, headAt), 0.01, `{lamp:GetFullName()} hangs over {road}`)
 			local slot = lamp:FindFirstChild("PoleSlot")
 			T.truthy(slot and slot.Material == NEON, "an orange neon slot up the pole")
 			local light = glow:FindFirstChildWhichIsA("PointLight")

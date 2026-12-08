@@ -224,18 +224,18 @@ function EconomyConfig.techPrice(entry: TechItem, data: { [string]: any }, count
 			return nil, "BadCount"
 		end
 		local id = entry.Machine :: string
-		if id == WorkerConfig.MachineId then
-			-- a Golem Worker: one per buy, its price climbs with the golems owned (placed
-			-- pads too); the slot cap (the pass) is checked where the player is known
+		local golem = WorkerConfig.KindByMachine[id]
+		if golem then
+			-- a Golem Worker of one kind: one per buy, its kind's own price (owner 2026-12-06:
+			-- money only); the slot cap (the pass) is checked where the player is known
 			-- (ShopService.buy: "NoGolemSlots")
 			if n ~= 1 then
 				return nil, "BadCount"
 			end
-			local price = WorkerConfig.priceOf(WorkerLogic.owned(data))
-			if price == nil then
+			if WorkerLogic.owned(data) >= WorkerConfig.MaxRecordId then
 				return nil, "MaxGolems"
 			end
-			return price, nil
+			return golem.Price, nil
 		end
 		if EconomyConfig.inventoryCount(data, id) + n > EconomyConfig.TechShop.MaxOwned then
 			return nil, "MaxOwned"

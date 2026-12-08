@@ -99,6 +99,8 @@ local DataTemplate = {
 	-- owned ({ Id, Sack, Floor, Load, State, Since, Seed, Luck }); a golem is owned with its
 	-- Golem Pad (MachineInventory / PlacedMachines, the pad's C = the golem's Id)
 	Workers = { List = {} },
+	-- the Auto Miners (MinerService): At = os.time() they last worked or the player left (offline work counts from it)
+	AutoMine = { At = 0 },
 	-- the daily wheel: os.time() second the next free spin is ready (0 = now);
 	-- Spins = the bought spins held (Robux, WheelService; used after the free one)
 	Wheel = { NextSpinAt = 0, Spins = 0 },

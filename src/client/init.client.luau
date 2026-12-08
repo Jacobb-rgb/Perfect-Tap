@@ -46,6 +46,7 @@ local ORDER = {
 	"EnchantController", -- the Enchant shop at the rune table
 	"ShopkeeperController", -- a big golem behind every shop counter: idle, emotes, waves, talks
 	"WorkerController", -- Golem Workers: builds each Golem Pad's golem near the camera (WorkerService attributes)
+	"MinerController", -- the Auto Miner's drill, cracks and the ore down its chute into the Ore Cleaner (MinerService attributes)
 	"GolemController", -- golem inventory + followers (step 7; the side menu's GOLEMS opens it)
 	"RoyalCapeController", -- the Dragon King's royal cape on every player who has it equipped (built on each client)
 	"WorldMotionController", -- world animations: golem hops / equip jump, ore pops, hit flash, sell cash burst
@@ -61,7 +62,6 @@ local ORDER = {
 	"EventBoardController", -- the big iron billboard (owner 2026-11-07)
 	"WheelController", -- step 7: the daily wheel screen and the FREE SPIN! chip
 	"ArtifactController", -- step 7: the found moment, the collection book, the journal
-	"DropperShopController", -- the DROPPERS shop's showroom, built near the camera (DropperShopBuilder)
 	"LeaderboardController", -- the lobby boards + the HALL OF FAME panel
 	"LevelController", -- the player LEVEL: the XP bar, orbs, the juicy level-up moment
 	"CodexController", -- the ORE CODEX (side menu)

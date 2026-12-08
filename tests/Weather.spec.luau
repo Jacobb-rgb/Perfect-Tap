@@ -684,37 +684,30 @@ return function(T, Loader)
 		return list
 	end
 
-	T.test("weather: off under the DROPPERS roof, on in the open plaza next to it", function()
-		local Droppers = Loader.requirePath("ServerScriptService.Server.World.Lobby.Districts.Droppers")
-		local DropperShopBuilder = Loader.requirePath("ReplicatedStorage.Shared.Builders.DropperShopBuilder")
-		local Rng = Loader.requirePath("ReplicatedStorage.Shared.Util.Rng")
-		local folder = roblox.Instance.new("Folder")
-		Droppers.build(folder, Rng.new(1))
-		local house = folder:FindFirstChild("DroppersHouse", true)
-		T.truthy(house, "the house is built")
+	T.test("weather: off under a house's roof, on in the open plaza next to it", function()
+		-- (the DROPPERS house was the case until it went, 2026-12-06: a plain house now,
+		-- walls and a pitched roof of colliding parts)
+		local house = roblox.Instance.new("Model")
+		house.Name = "House"
+		local function block(cf: any, size: any)
+			local x = roblox.Instance.new("Part")
+			x.CFrame = cf
+			x.Size = size
+			x.Anchored = true
+			x.CanCollide = true
+			x.Parent = house
+		end
+		local W, D, H = 30, 16, 10
+		block(roblox.CFrame.new(0, H / 2, -D / 2), roblox.Vector3.new(W, H, 1))
+		block(roblox.CFrame.new(-W / 2, H / 2, 0), roblox.Vector3.new(1, H, D))
+		block(roblox.CFrame.new(W / 2, H / 2, 0), roblox.Vector3.new(1, H, D))
+		block(roblox.CFrame.new(0, H + 2, -D / 4) * roblox.CFrame.Angles(0.35, 0, 0), roblox.Vector3.new(W + 2, 1, D / 2 + 2))
+		block(roblox.CFrame.new(0, H + 2, D / 4) * roblox.CFrame.Angles(-0.35, 0, 0), roblox.Vector3.new(W + 2, 1, D / 2 + 2))
 		local parts = partsOf(house)
-		local frame = house:GetAttribute(DropperShopBuilder.FrameAttribute)
-		local room = DropperShopBuilder.Room
-		local function at(x: number, y: number, z: number): any
-			return (frame * roblox.CFrame.new(x, y, z)).Position
+		for _, p in { roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(W / 2 - 3, 3, 0), roblox.Vector3.new(0, 3, D / 2 - 2) } do
+			T.truthy(covered(p, parts), `inside the house at {p}: under the roof`)
 		end
-		local zc = room.Front - room.D / 2
-		-- inside: the middle, by the back wall, by a side wall, just inside the gateway, and on the
-		-- front displays in both corners (the house is turned ~34 degrees to the world)
-		for _, p in
-			{
-				at(0, room.Plinth + 3, zc),
-				at(0, room.Plinth + 3, room.Front - room.D + 2),
-				at(room.W / 2 - 3, room.Plinth + 3, zc),
-				at(0, room.Plinth + 3, room.Front - 2),
-				at(12, room.Plinth + 3.4, room.Front - 2.5),
-				at(-12, room.Plinth + 3.4, room.Front - 2.5),
-			}
-		do
-			T.truthy(covered(p, parts), `inside the shop at {p}: under the roof`)
-		end
-		-- outside: the open plaza in front, beside and behind the house
-		for _, p in { at(0, 3, room.Front + 14), at(room.W / 2 + 9, 3, zc), at(-room.W / 2 - 9, 3, zc), at(0, 3, room.Front - room.D - 10) } do
+		for _, p in { roblox.Vector3.new(0, 3, D / 2 + 14), roblox.Vector3.new(W / 2 + 9, 3, 0), roblox.Vector3.new(-W / 2 - 9, 3, 0) } do
 			T.falsy(covered(p, parts), `the plaza at {p}: open sky`)
 		end
 	end)

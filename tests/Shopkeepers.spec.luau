@@ -20,7 +20,8 @@ return function(T, Loader)
 	local GolemKeeper = Loader.requirePath("ReplicatedStorage.Shared.Builders.GolemKeeper")
 	local WorldBuilder = Loader.requirePath("ServerScriptService.Server.World.WorldBuilder")
 
-	local SHOPS = { "Gear", "Tech", "Sell", "Enchant", "Vault", "Droppers", "Backpacks" }
+	-- (the DROPPERS shop went 2026-12-06)
+	local SHOPS = { "Gear", "Tech", "Sell", "Enchant", "Vault", "Backpacks" }
 	-- the counter tag each shop's spot hangs on
 	local COUNTERS = {
 		Gear = "ShopCounter",
@@ -28,7 +29,6 @@ return function(T, Loader)
 		Sell = "SellCounter",
 		Enchant = "EnchantCounter",
 		Vault = "VaultCounter",
-		Droppers = "DropperCounter",
 		Backpacks = "BackpackCounter",
 	}
 
@@ -38,7 +38,7 @@ return function(T, Loader)
 
 	T.test("Shopkeepers: a different golem at every shop, lines that fit the bubble", function()
 		local seen = {}
-		for _, shop in { "Gear", "Tech", "Sell", "Enchant", "Vault", "Droppers", "Backpacks" } do
+		for _, shop in SHOPS do
 			local s = ShopkeeperConfig.Shops[shop]
 			T.truthy(s, shop)
 			T.truthy(GolemConfig.ById[s.Golem], `{shop}: {s.Golem} is a golem of the game`)
@@ -54,7 +54,7 @@ return function(T, Loader)
 		end
 		T.eq(ShopkeeperConfig.Shops.Eggs, nil, "no keeper at the EGGS temple (owner)")
 		T.truthy(ShopkeeperConfig.lit("Vault"), "a dark shop's golem gets the soft light")
-		T.falsy(ShopkeeperConfig.lit("Droppers"), "the bright DROPPERS shop's does not")
+		-- (the bright DROPPERS shop, the one unlit keeper, went 2026-12-06)
 		local kind, size = ShopkeeperConfig.golem("Nowhere")
 		T.eq(kind, ShopkeeperConfig.Shops.Gear.Golem, "an unknown shop gets the Gear golem")
 		T.eq(size, ShopkeeperConfig.Shops.Gear.Size, "and its size")
@@ -496,9 +496,9 @@ return function(T, Loader)
 			nil,
 			"a refused buy"
 		)
-		local tech = ShopkeeperConfig.buyShops("ShopResult", { Item = "Crusher", Ok = true })
-		T.truthy(table.find(tech, "Tech") and table.find(tech, "Droppers"), "UPGRADES and DROPPERS both open the Tech shop")
-		T.eq(ShopkeeperConfig.buyShops("ShopResult", { Item = "Crusher", Ok = false, Reason = "NoCoins" }), nil, "a refusal")
+		local tech = ShopkeeperConfig.buyShops("ShopResult", { Item = "AutoMiner", Ok = true })
+		T.truthy(table.find(tech, "Tech") and #tech == 1, "the UPGRADES keeper thanks a Tech shop buy")
+		T.eq(ShopkeeperConfig.buyShops("ShopResult", { Item = "AutoMiner", Ok = false, Reason = "NoCoins" }), nil, "a refusal")
 		T.eq(ShopkeeperConfig.buyShops("ActionResult", { Action = "Enchant", Op = "Slot", Ok = true }), nil, "a rune slotted: no buy")
 		T.eq(ShopkeeperConfig.buyShops("ActionResult", { Action = "Boost", Op = "Buy", Ok = true }), nil, "a boost: no shop counter")
 		T.eq(ShopkeeperConfig.buyShops("ActionResult", { Action = "Wheel", Op = "Spin", Ok = true }), nil, "a wheel spin")

@@ -99,6 +99,21 @@ return function(T, Loader)
 		T.eq(WorkerLogic.loadCount(c), WorkerConfig.capacity(c.Sack))
 	end)
 
+	T.test("WorkerTrip: a better kind walks and drills faster and takes the owner's luck up", function()
+		local royal = WorkerLogic.newRecord(1, "Royal")
+		royal.Floor = "Quarry"
+		WorkerTrip.send(royal, T0, 9, 2)
+		T.eq(royal.Until, T0 + WorkerConfig.walkSeconds("Quarry", "Royal"), "half the Stone golem's walk")
+		T.eq(royal.Luck, 2 * 1.5, "the owner's luck x 1.5")
+		WorkerTrip.advance(royal, royal.Until + 10 * WorkerConfig.drillSeconds("Royal"), true)
+		T.eq(WorkerLogic.loadCount(royal), 10, "an ore every 2 s")
+		local stone = quarryRecord()
+		WorkerTrip.send(stone, T0, 9, 2)
+		T.eq(stone.Luck, 2, "a Stone golem adds nothing")
+		WorkerTrip.advance(stone, stone.Until + 10 * WorkerConfig.drillSeconds("Royal"), true)
+		T.eq(WorkerLogic.loadCount(stone), 4, "an ore every 5 s")
+	end)
+
 	T.test("WorkerTrip: rolls follow the floor's table; luck only ever moves an ore up", function()
 		local floor = MineFloors.ById.Quarry
 		local plain = 0
@@ -344,6 +359,50 @@ return function(T, Loader)
 			T.truthy(w.act("UpgradeSack", { Id = id, Level = 4 }).Ok)
 			T.eq(w.act("UpgradeSack", { Id = id, Level = 5 }).Reason, "MaxSack")
 			T.eq(WorkerConfig.capacity(record.Sack), 200)
+		end)
+	end)
+
+	T.test("WorkerService: selling a golem: home with an empty sack, half its price back, pad and record gone", function()
+		run(function(w)
+			local two = WorkerLogic.find(w.data, 2)
+			two.Load["Raw|Coal||"] = 2
+			T.eq(w.act("Sell", { Id = 2 }).Reason, "CollectFirst", "never sell its ore away")
+			two.Load = {}
+			local coins, earned = w.data.Coins, w.data.TotalEarned
+			local r = w.act("Sell", { Id = 2 })
+			T.eq(r.Ok, true)
+			T.eq(r.Count, 125e3, "half the Stone golem's 250K")
+			T.eq(w.data.Coins - coins, 125e3)
+			T.eq(w.data.TotalEarned, earned, "a refund, not income")
+			T.eq(WorkerLogic.find(w.data, 2), nil, "its record gone")
+			T.eq(w.data.MachineInventory[WorkerConfig.MachineId], nil, "its pad gone from the build menu")
+			T.eq(WorkerLogic.owned(w.data), 1)
+			T.eq(w.act("Sell", { Id = 2 }).Reason, "BadGolem", "sold once")
+			-- out working: not now
+			local id = w.pad.C
+			w.act("SetFloor", { Id = id, Floor = "Quarry" })
+			w.act("Send", { Id = id })
+			T.eq(w.act("Sell", { Id = id }).Reason, "NotHome")
+		end)
+	end)
+
+	T.test("WorkerService: floors 4-6: open for a golem once the floor is bought (it rides the elevator)", function()
+		run(function(w)
+			local id = w.pad.C
+			w.data.BlasterLevel = 10
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), false, "not bought yet")
+			T.eq(w.act("SetFloor", { Id = id, Floor = "SunkenPalace" }).Reason, "MineLocked")
+			w.data.Upgrades.Floors = { SunkenPalace = true }
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), true, "bought: open")
+			T.eq(w.act("SetFloor", { Id = id, Floor = "SunkenPalace" }).Ok, true)
+			T.eq(w.act("Send", { Id = id }).Ok, true, "off it goes, by the elevator")
+			local snapshot = {}
+			WorkerService._test.provide(w.player, w.data, snapshot)
+			T.eq(snapshot.Workers.Mines[4].Open, true, "the window shows it open")
+			-- both are needed (owner 2026-12-08): the blaster for the floor and the floor bought
+			w.data.BlasterLevel = 1
+			T.eq(WorkerService.reachable(w.data, "SunkenPalace"), false, "bought, but blaster 1: no")
+			T.eq(WorkerService.reachable(w.data, "EmberCaves"), false, "floors 1-3 follow the blaster")
 		end)
 	end)
 

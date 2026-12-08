@@ -67,6 +67,7 @@ Placement.Reasons = {
 	DropperLimit = `Your plot holds {DropperConfig.MaxPlaced} droppers at most`,
 	LaserLimit = `Your plot holds {DropperConfig.MaxLasers} Money Lasers at most`,
 	WorkerLimit = WorkerConfig.Reasons.WorkerLimit,
+	MinerLimit = `Your plot holds {MachineData.MaxMiners} Auto Miners at most`,
 	NoneOwned = "You don't have one to place",
 	Busy = "Finish using it first",
 	PenFull = "Make room in your Ore Pen for what's inside it first",
@@ -443,6 +444,19 @@ function Placement.validate(
 		end
 		if pads >= limits.Workers then
 			return false, "WorkerLimit"
+		end
+	end
+	-- Auto Miners: MachineData.MaxMiners on a plot
+	if not ignore and info.Behaviour == "Miner" then
+		local miners = 0
+		for _, entry in entries do
+			local other = if type(entry) == "table" then MachineData.ById[entry.Id] else nil
+			if other and other.Behaviour == "Miner" then
+				miners += 1
+			end
+		end
+		if miners >= MachineData.MaxMiners then
+			return false, "MinerLimit"
 		end
 	end
 	-- the droppers and Money Lasers have their own cap per plot (DropperConfig)

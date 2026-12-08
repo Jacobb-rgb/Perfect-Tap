@@ -48,12 +48,14 @@ return function(T, Loader)
 		local speed, quality = MachineData.UpgradeCurves.Speed, MachineData.UpgradeCurves.Quality
 		T.eq(speed[1], 20000)
 		T.eq(quality[1], 50000)
-		local was = { Crusher = 1500, ClayFurnace = 500, AutoCleaner = 25000, SolarPanel = 4000, Splitter = 3000, FusionReactor = 10000000 }
+		-- (the Ore Cleaner keeps the owner's own 100K since 2026-11-30: PriceKept)
+		local was = { Crusher = 1500, ClayFurnace = 500, SolarPanel = 4000, Splitter = 3000, FusionReactor = 10000000 }
 		for id, price in was do
 			T.eq(MachineData.ById[id].Price, price * 2, id .. " x2")
 		end
 		T.eq(MachineData.ById.Crusher.Upgrades.Speed[1], speed[1] * 2, "Crusher Speed 1")
-		T.eq(MachineData.ById.AutoCleaner.Upgrades.Quality[5], quality[5] * 2, "Cleaning Plant Quality 5")
+		T.eq(MachineData.ById.AutoCleaner.Upgrades.Quality[5], quality[5] * 2, "Ore Cleaner Quality 5 (x2 in place)")
+		T.eq(MachineData.ById.AutoCleaner.Price, 100e3, "the Ore Cleaner: the owner's 100K")
 		local tier = MachineData.ById.ClayFurnace.Upgrades.Tier
 		T.eq(tier[1], 12000)
 		T.eq(tier[2], 60000)

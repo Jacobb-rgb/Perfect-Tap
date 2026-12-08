@@ -6,13 +6,19 @@
 	collects the ore. NOT the pet golems (GolemConfig, data.Golems): a
 	separate worker type with its own save (data.Workers) and remote.
 
-	- Owning: a golem is bought in the Tech shop as the machine `MachineId`
-	  ("GolemPad"), one per buy, for Prices[owned + 1] (it climbs with the
-	  golems you own; owner 2026-11-30: the first one 250K). The pad goes
-	  into the build inventory. The pad ledger (placed + inventory) IS the
-	  number of golems owned (WorkerLogic.owned); every owned golem has one
-	  record in data.Workers.List (WorkerLogic.reconcile keeps the two equal
-	  and never deletes a record).
+	- Rarities (owner 2026-12-06, his yes to the proposal): Kinds, from the
+	  plain Stone golem up to the Royal one. Each kind is its own Golem Pad
+	  machine in the Tech shop (Machine), one per buy, for its own Price
+	  (money only); a better kind drills faster (DrillSeconds), walks faster
+	  (Walk: the trip's WalkSeconds divided by it) and finds rarer ore (Luck:
+	  the owner's ore luck times 1 + Luck). Only the sack is upgraded.
+	- Owning: the pad ledger (every Golem Pad of a kind, placed + in the
+	  build inventory) IS the number of golems of that kind owned
+	  (WorkerLogic.owned / ownedOf); every owned golem has one record in
+	  data.Workers.List of its Kind (WorkerLogic.reconcile keeps the two
+	  equal, kind by kind, and never deletes a record). Selling a golem
+	  (WorkerAction "Sell") pays back SellShare of its kind's price and takes
+	  its pad and record away.
 	- Slots: BaseSlots golems, + PassSlots with the "+2 Golem Slots" game
 	  pass (perk PassPerk, 50 R$). A buy past your slots is refused
 	  ("NoGolemSlots"), so is placing a pad past them ("WorkerLimit"); a pad
@@ -23,7 +29,8 @@
 	  free with the golem). Upgraded per golem.
 
 	Saved as data.Workers = { List = { Record } } (WorkerLogic):
-	  Record = { Id = 1..MaxWorkers (unique; the pad's entry C names it),
+	  Record = { Id = 1..MaxRecordId (unique; the pad's entry C names it),
+	             Kind = Kinds Id (its pad's kind),
 	             Sack = level 1..#Sacks, Floor = MineFloors Id or "" (none),
 	             Load = { [ItemData.storageKey] = count }, State = States,
 	             Since = os.time() the state began, Seed, Luck }
@@ -33,22 +40,65 @@
 
 local WorkerConfig = {}
 
--- the machine id of the Golem Pad (MachineData), bought = one golem
+-- the machine id of the Stone golem's pad (MachineData; the first kind's Machine)
 WorkerConfig.MachineId = "GolemPad"
--- the MachineData Behaviour of the pad (Placement's slot cap, WorkerService)
+-- the MachineData Behaviour of every golem's pad (Placement's slot cap, WorkerService)
 WorkerConfig.Behaviour = "Worker"
 -- golems without the pass / added by the pass
 WorkerConfig.BaseSlots = 4
 WorkerConfig.PassSlots = 2
 -- the game pass's perk (Perks.has(player, PassPerk); MonetizationConfig adds the pass)
 WorkerConfig.PassPerk = "WorkerSlots"
--- the price of golem n (index = the golem you buy: 1 = your first). Owner 2026-11-30:
--- the first one 250K, then up. Its length is the most golems a player can own.
-WorkerConfig.Prices = { 250e3, 4e6, 60e6, 900e6, 12e9, 150e9 } :: { number }
-WorkerConfig.MaxWorkers = #WorkerConfig.Prices
+-- the most golems a player can work with (every slot)
+WorkerConfig.MaxWorkers = WorkerConfig.BaseSlots + WorkerConfig.PassSlots
 -- the highest golem Id a save may hold (WorkerLogic.clean / reconcile). Fixed and well
--- above MaxWorkers on purpose: a shorter price list must never delete golems players own.
+-- above MaxWorkers on purpose: a change of the slots must never delete golems players own.
 WorkerConfig.MaxRecordId = 32
+-- a sold golem pays back this share of its kind's price (owner 2026-12-06: "Prodat za 50 %")
+WorkerConfig.SellShare = 0.5
+
+--[[
+	The golem kinds (owner 2026-12-06, his yes to the proposal: names, looks, prices,
+	"money only", "rarer ore too"). Look = WorkerBuilder.Looks (nil: the mossy stone).
+]]
+export type Kind = {
+	Id: string,
+	Machine: string, -- its Golem Pad's machine id
+	Name: string,
+	Price: number,
+	DrillSeconds: number, -- one ore
+	Walk: number, -- walk speed: the trip's WalkSeconds / Walk
+	Luck: number, -- extra ore luck: the owner's luck x (1 + Luck)
+	Look: string?,
+}
+WorkerConfig.Kinds = {
+	{ Id = "Stone", Machine = "GolemPad", Name = "Stone Golem", Price = 250e3, DrillSeconds = 5, Walk = 1, Luck = 0 },
+	{ Id = "Lava", Machine = "GolemPadLava", Name = "Lava Golem", Price = 5e6, DrillSeconds = 4, Walk = 1.25, Luck = 0.1, Look = "Lava" },
+	{ Id = "Crystal", Machine = "GolemPadCrystal", Name = "Crystal Golem", Price = 100e6, DrillSeconds = 3, Walk = 1.5, Luck = 0.25, Look = "Crystal" },
+	{ Id = "Royal", Machine = "GolemPadRoyal", Name = "Royal Golem", Price = 2.5e9, DrillSeconds = 2, Walk = 2, Luck = 0.5, Look = "Royal" },
+} :: { Kind }
+WorkerConfig.KindById = {} :: { [string]: Kind }
+WorkerConfig.KindByMachine = {} :: { [string]: Kind }
+for _, kind in WorkerConfig.Kinds do
+	WorkerConfig.KindById[kind.Id] = kind
+	WorkerConfig.KindByMachine[kind.Machine] = kind
+end
+WorkerConfig.DefaultKind = "Stone"
+
+-- A kind by its Id (an unknown one: the Stone golem).
+function WorkerConfig.kind(id: any): Kind
+	return (if type(id) == "string" then WorkerConfig.KindById[id] else nil) or WorkerConfig.Kinds[1]
+end
+
+-- Is `machineId` a golem's pad (any kind)?
+function WorkerConfig.isPadMachine(machineId: any): boolean
+	return type(machineId) == "string" and WorkerConfig.KindByMachine[machineId] ~= nil
+end
+
+-- What selling a golem of `kindId` pays back.
+function WorkerConfig.sellPrice(kindId: any): number
+	return math.floor(WorkerConfig.kind(kindId).Price * WorkerConfig.SellShare)
+end
 
 -- the sack per level: capacity (ores) and the price of buying that level (level 1
 -- comes with the golem). Owner 2026-11-30: keep these.
@@ -63,7 +113,7 @@ WorkerConfig.Sacks = {
 -- the golem's walk (studs / second: the client's pace where a route allows it) and the
 -- seconds one ore takes to drill
 WorkerConfig.WalkSpeed = 12
-WorkerConfig.DrillSeconds = 5
+WorkerConfig.DrillSeconds = 5 -- (the Stone golem's: each kind has its own, Kinds)
 
 --[[
 	The mines a golem works in: MineFloors' floors by Id. WalkSeconds is the
@@ -118,7 +168,7 @@ WorkerConfig.SackName = "Sack"
 WorkerConfig.Reasons = {
 	NoGolemSlots = "All your golem slots are used",
 	WorkerLimit = "All your golem slots are used",
-	MaxGolems = "You have every golem there is", -- the shop: past the last price
+	MaxGolems = "You have every golem there is", -- the shop: past MaxRecordId golems
 	-- WorkerAction answers (WorkerService)
 	BadGolem = "That golem isn't yours",
 	NoPad = "Place its Golem Pad on your plot first",
@@ -133,20 +183,15 @@ WorkerConfig.Reasons = {
 	MaxSack = "Its sack is already the biggest",
 	Stale = "Try again",
 	NoSlot = "Only your golem slots can work: this one rests",
+	CollectFirst = "Collect its ore before you sell it",
 } :: { [string]: string }
 
 -- the WorkerAction ops (WorkerService)
-WorkerConfig.Ops = { "SetFloor", "Send", "Recall", "Collect", "UpgradeSack" }
+WorkerConfig.Ops = { "SetFloor", "Send", "Recall", "Collect", "UpgradeSack", "Sell" }
 
 -- How many golems a player may own and place.
 function WorkerConfig.slots(hasPass: boolean): number
 	return WorkerConfig.BaseSlots + (if hasPass then WorkerConfig.PassSlots else 0)
-end
-
--- The price of the next golem for someone who owns `owned`, or nil at the top.
-function WorkerConfig.priceOf(owned: number): number?
-	local n = if type(owned) == "number" and owned == owned then math.max(0, math.floor(owned)) else 0
-	return WorkerConfig.Prices[n + 1]
 end
 
 -- A sack level made whole (1..#Sacks; junk is 1).
@@ -171,10 +216,19 @@ function WorkerConfig.sackPrice(level: any): number?
 	return if next then next.Price else nil
 end
 
--- The one way walk of a trip to `floorId` (0 for a floor no golem works in).
-function WorkerConfig.walkSeconds(floorId: any): number
+-- The one way walk of a trip to `floorId` for a golem of `kindId` (0 for a floor no golem works
+-- in): the mine's WalkSeconds / the kind's Walk, whole seconds (the trip's times are os.time()).
+function WorkerConfig.walkSeconds(floorId: any, kindId: any?): number
 	local mine = if type(floorId) == "string" then WorkerConfig.MineById[floorId] else nil
-	return if mine then mine.WalkSeconds else 0
+	if not mine then
+		return 0
+	end
+	return math.max(1, math.floor(mine.WalkSeconds / WorkerConfig.kind(kindId).Walk + 0.5))
+end
+
+-- Seconds one ore takes a golem of `kindId`.
+function WorkerConfig.drillSeconds(kindId: any): number
+	return WorkerConfig.kind(kindId).DrillSeconds
 end
 
 return WorkerConfig
